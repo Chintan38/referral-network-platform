@@ -1,0 +1,145 @@
+# Production stack: Nginx (TLS) -> web (Next.js) and api (NestJS), worker, PostgreSQL 16, Redis 7.
+#
+# First deployment:
+#   cp .env.production.example .env.production   (fill in every value)
+#   bash infra/scripts/self-signed-cert.sh <your domain>   (or copy real certificates)
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm api node dist/cli/seed.js
+name: rnp
+
+x-api-env: &api-env
+  NODE_ENV: production
+  API_PORT: '4000'
+  PUBLIC_BASE_URL: https://${DOMAIN:?set DOMAIN}
+  WEB_ORIGINS: https://${DOMAIN}
+  API_RUN_WORKERS: 'false'
+  TRUST_PROXY_HOPS: '1'
+  LOG_LEVEL: log
+  DATABASE_URL: postgresql://rnp:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/rnp?schema=public
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
+  QUEUE_PREFIX: rnp
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+  OTP_PEPPER: ${OTP_PEPPER:?set OTP_PEPPER}
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?set APP_ENCRYPTION_KEY}
+  APP_ENCRYPTION_KEY_ID: ${APP_ENCRYPTION_KEY_ID:-k1}
+  APP_ENCRYPTION_PREVIOUS_KEYS: ${APP_ENCRYPTION_PREVIOUS_KEYS:-}
+  AUTH_COOKIE_NAME: rnp_refresh
+  AUTH_COOKIE_SECURE: 'true'
+  SEED_SUPER_ADMIN_EMAIL: ${SEED_SUPER_ADMIN_EMAIL:-}
+  SEED_EMAIL_PROVIDER: ${SEED_EMAIL_PROVIDER:-}
+  SEED_EMAIL_FROM_ADDRESS: ${SEED_EMAIL_FROM_ADDRESS:-}
+  SEED_EMAIL_FROM_NAME: ${SEED_EMAIL_FROM_NAME:-}
+  SEED_RESEND_API_KEY: ${SEED_RESEND_API_KEY:-}
+  SEED_SMTP_HOST: ${SEED_SMTP_HOST:-}
+  SEED_SMTP_PORT: ${SEED_SMTP_PORT:-}
+  SEED_SMTP_SECURE: ${SEED_SMTP_SECURE:-}
+  SEED_SMTP_USER: ${SEED_SMTP_USER:-}
+  SEED_SMTP_PASSWORD: ${SEED_SMTP_PASSWORD:-}
+  SEED_SES_REGION: ${SEED_SES_REGION:-}
+  SEED_SES_ACCESS_KEY_ID: ${SEED_SES_ACCESS_KEY_ID:-}
+  SEED_SES_SECRET_ACCESS_KEY: ${SEED_SES_SECRET_ACCESS_KEY:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rnp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: rnp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rnp -d rnp']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD}']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://rnp:${POSTGRES_PASSWORD}@postgres:5432/rnp?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    image: rnp-api:latest
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    # Same image as the API (the second build is served from the build cache).
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    image: rnp-api:latest
+    restart: unless-stopped
+    command: ['node', '--enable-source-maps', 'dist/worker.js']
+    environment: *api-env
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runtime
+      args:
+        API_INTERNAL_URL: http://api:4000
+    image: rnp-web:latest
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./infra/nginx/templates:/etc/nginx/templates:ro
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+      - certbot-www:/var/www/certbot
+    depends_on:
+      - api
+      - web
+
+volumes:
+  pgdata:
+  redisdata:
+  certbot-www:

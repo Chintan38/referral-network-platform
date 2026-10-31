@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /$
+Allow: /login
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /settings
+Disallow: /notifications
+Disallow: /v1/

@@ -1,0 +1,49 @@
+// Tables owned by the `auth` module.
+
+/// One-time passwords. Only an HMAC of the code is stored.
+/// channel is EMAIL in this version; PHONE can be added without schema changes.
+model OtpCode {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channel       String    @default("EMAIL")
+  identifier    String
+  purpose       String    @default("LOGIN")
+  codeHash      String    @map("code_hash")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  maxAttempts   Int       @map("max_attempts")
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(3)
+  invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz(3)
+  requestIp     String?   @map("request_ip")
+  userAgent     String?   @map("user_agent")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([channel, identifier, createdAt])
+  @@map("otp_codes")
+}
+
+/// Refresh-token sessions. Each refresh rotates the token: the old row is revoked with reason
+/// ROTATED and points to its replacement. Presenting a rotated token revokes the whole family.
+model Session {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  familyId         String    @map("family_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason    String?   @map("revoked_reason")
+  replacedById     String?   @map("replaced_by_id") @db.Uuid
+  ip               String?
+  userAgent        String?   @map("user_agent")
+  lastUsedAt       DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}

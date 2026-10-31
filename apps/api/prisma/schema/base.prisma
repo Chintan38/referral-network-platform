@@ -1,0 +1,16 @@
+// Prisma multi-file schema. Each module owns one *.prisma file in this folder.
+// Migrations are hand-reviewed SQL in ../migrations; every module manifest lists the
+// migration folders it owns.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

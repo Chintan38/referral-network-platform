@@ -1,0 +1,17 @@
+{
+  "name": "rnp-plugin-sms-http-gateway",
+  "version": "1.0.0",
+  "description": "Example notification-channel plugin: sends SMS through any HTTP gateway that accepts JSON.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@rnp/plugin-sdk": "^0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
