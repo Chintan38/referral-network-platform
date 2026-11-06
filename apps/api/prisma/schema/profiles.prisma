@@ -1,0 +1,75 @@
+// Profiles: social links of people and companies, and member-to-member connection requests.
+// Owned by the `profiles` module.
+// Profile details themselves live in the core `profiles` table.
+
+enum SocialPlatform {
+  LINKEDIN
+  FACEBOOK
+  INSTAGRAM
+  YOUTUBE
+  X
+  WEBSITE
+  WHATSAPP_BUSINESS
+  GOOGLE_MAPS
+
+  @@map("social_platform")
+}
+
+enum LinkVisibility {
+  PUBLIC
+  AFTER_CONNECT
+
+  @@map("link_visibility")
+}
+
+/// Reusable social links. owner_type is USER or COMPANY; owner_id is that row's id.
+/// AFTER_CONNECT links are shown only to people introduced to the owner.
+model SocialLink {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerType  String         @map("owner_type")
+  ownerId    String         @map("owner_id") @db.Uuid
+  platform   SocialPlatform
+  url        String
+  visibility LinkVisibility @default(PUBLIC)
+  sortOrder  Int            @default(0) @map("sort_order")
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  @@unique([ownerType, ownerId, platform])
+  @@index([ownerId])
+  @@map("social_links")
+}
+
+enum MemberConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+
+  @@map("member_connection_status")
+}
+
+/// A connection request between two members. One row per pair, whoever asked first.
+/// A declined request may be sent again later, which reopens the row.
+model MemberConnection {
+  id          String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requesterId String                 @map("requester_id") @db.Uuid
+  addresseeId String                 @map("addressee_id") @db.Uuid
+  /// The smaller and the larger of the two user ids, so a pair has a single row.
+  userLowId   String                 @map("user_low_id") @db.Uuid
+  userHighId  String                 @map("user_high_id") @db.Uuid
+  status      MemberConnectionStatus @default(PENDING)
+  message     String?
+  respondedAt DateTime?              @map("responded_at") @db.Timestamptz(3)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?              @map("deleted_at") @db.Timestamptz(3)
+
+  requester User @relation("MemberConnectionRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  addressee User @relation("MemberConnectionAddressee", fields: [addresseeId], references: [id], onDelete: Restrict)
+
+  @@unique([userLowId, userHighId])
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+  @@map("member_connections")
+}

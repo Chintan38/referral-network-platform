@@ -46,6 +46,18 @@ export const envSchema = z.object({
     .regex(/^[a-zA-Z0-9_-]+$/)
     .default('rnp_refresh'),
   AUTH_COOKIE_SECURE: z.stringbool().default(false),
+  // S3-compatible file storage: MinIO locally, AWS S3 or Cloudflare R2 in production.
+  // Leave S3_ENDPOINT empty for AWS S3. Empty access keys mean file storage is not configured.
+  S3_ENDPOINT: z.union([z.url(), z.literal('')]).default(''),
+  S3_REGION: z.string().min(1).default('ap-south-1'),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/)
+    .default('rnp-files'),
+  S3_ACCESS_KEY_ID: z.string().default(''),
+  S3_SECRET_ACCESS_KEY: z.string().default(''),
+  // MinIO needs path-style URLs (http://host/bucket/key).
+  S3_FORCE_PATH_STYLE: z.stringbool().default(false),
 });
 
 export type Env = z.infer<typeof envSchema>;

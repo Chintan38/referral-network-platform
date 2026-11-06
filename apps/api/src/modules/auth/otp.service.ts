@@ -180,6 +180,12 @@ export class OtpService {
   }
 
   /** Data retention: removes codes older than the retention window. */
+  /** Erasure: deletes sign-in codes (with request IP and device) sent to the address. */
+  async deleteForEmail(email: string): Promise<number> {
+    const result = await this.db.otpCode.deleteMany({ where: { identifier: email } });
+    return result.count;
+  }
+
   async purgeOlderThan(hours: number): Promise<number> {
     const result = await this.db.otpCode.deleteMany({
       where: { createdAt: { lt: new Date(Date.now() - hours * 3600_000) } },

@@ -23,6 +23,8 @@ type Query = Record<string, string | number | boolean | undefined | null>;
 
 export interface RequestOptions {
   body?: unknown;
+  /** Multipart body; the browser sets the content type with its boundary. */
+  form?: FormData;
   query?: Query;
   /** Attach the access token and refresh on expiry. Default true. */
   auth?: boolean;
@@ -121,7 +123,11 @@ export class ApiClient {
           ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
           ...(auth && this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {}),
         },
-        ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+        ...(options.form
+          ? { body: options.form }
+          : options.body !== undefined
+            ? { body: JSON.stringify(options.body) }
+            : {}),
       });
 
     let response = await send();
@@ -159,6 +165,13 @@ export class ApiClient {
 
   delete<T>(path: string) {
     return this.request<T>('DELETE', path);
+  }
+
+  /** Sends one file as multipart/form-data in the field "file" (PUT, authenticated). */
+  upload<T>(path: string, file: Blob, filename = 'upload') {
+    const form = new FormData();
+    form.append('file', file, filename);
+    return this.request<T>('PUT', path, { form });
   }
 }
 

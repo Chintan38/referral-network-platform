@@ -28,10 +28,14 @@ import { NotificationChannelRegistry } from './notifications/notification-channe
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
 import { TemplatesAdminController } from './notifications/templates-admin.controller.js';
+import { PluginHost } from './plugins/plugin-host.service.js';
 import { PlatformBootstrap } from './platform-bootstrap.service.js';
 import { QueueService } from './queue/queue.service.js';
 import { RateLimiter } from './rate-limit/rate-limiter.service.js';
 import { createRedisClient } from './redis/redis.js';
+import { FileStorage, S3FileStorage } from './storage/file-storage.js';
+import { FilesController } from './storage/files.controller.js';
+import { FilesService } from './storage/files.service.js';
 import { SettingsController } from './settings/settings.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 import { ENV, PRISMA, REDIS, RUNTIME, type Runtime } from './tokens.js';
@@ -41,6 +45,7 @@ import { AdminUsersController } from './users/admin-users.controller.js';
 import { MeController } from './users/me.controller.js';
 import { RolesService } from './users/roles.service.js';
 import { UserLifecycleHandlers } from './users/user-lifecycle.handlers.js';
+import { PersonalDataRegistry } from './users/personal-data.registry.js';
 import { UsersService } from './users/users.service.js';
 
 const exported = [
@@ -52,6 +57,7 @@ const exported = [
   AuditService,
   EventBus,
   EventHandlerRegistry,
+  PluginHost,
   QueueService,
   ModuleRegistry,
   SettingsService,
@@ -59,10 +65,12 @@ const exported = [
   AuthorizationService,
   RateLimiter,
   UsersService,
+  PersonalDataRegistry,
   RolesService,
   NotificationChannelRegistry,
   NotificationsService,
   MessageTemplatesService,
+  FilesService,
 ];
 
 /**
@@ -92,6 +100,7 @@ export class CoreModule {
         AuditController,
         EventsAdminController,
         TemplatesAdminController,
+        FilesController,
       ],
       providers: [
         { provide: ENV, useFactory: (): Env => parseEnv() },
@@ -111,6 +120,12 @@ export class CoreModule {
         EventBus,
         EventHandlerRegistry,
         OutboxRelay,
+        {
+          provide: FileStorage,
+          useFactory: (env: Env) => new S3FileStorage(env),
+          inject: [ENV],
+        },
+        FilesService,
         QueueService,
         ModuleRegistry,
         ModuleSyncService,
@@ -119,6 +134,7 @@ export class CoreModule {
         AuthorizationService,
         RateLimiter,
         UsersService,
+        PersonalDataRegistry,
         RolesService,
         NotificationChannelRegistry,
         InAppChannel,
@@ -127,6 +143,7 @@ export class CoreModule {
         MessageTemplatesService,
         NotificationsService,
         UserLifecycleHandlers,
+        PluginHost,
         PlatformBootstrap,
         CoreShutdown,
         // Guard order matters: hide disabled modules, authenticate, then check permissions.

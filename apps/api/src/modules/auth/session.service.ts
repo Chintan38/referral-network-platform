@@ -240,6 +240,21 @@ export class SessionService {
     }));
   }
 
+  /** Sign-in history for the personal data export. */
+  async exportForUser(userId: string) {
+    return this.db.session.findMany({
+      where: { userId, deletedAt: undefined },
+      orderBy: { createdAt: 'desc' },
+      select: { ip: true, userAgent: true, createdAt: true, lastUsedAt: true, revokedAt: true },
+    });
+  }
+
+  /** Erasure: signs the user out everywhere and deletes the IP and device history. */
+  async deleteAllForUser(userId: string): Promise<number> {
+    const result = await this.db.session.deleteMany({ where: { userId } });
+    return result.count;
+  }
+
   /** Data retention: removes sessions that expired more than `days` ago. */
   async purgeExpired(days: number): Promise<number> {
     const result = await this.db.session.deleteMany({

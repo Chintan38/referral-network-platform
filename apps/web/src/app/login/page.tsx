@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
 import { SignInForm } from '@/components/sign-in-form';
 import { useAuth } from '@/lib/auth';
+import { readPendingClaim } from '@/lib/magic-claim';
 import { usePublicSettings } from '@/lib/public-settings';
 import type { VerifyResponse } from '@/lib/types';
 
@@ -29,6 +30,11 @@ function LoginContent() {
   async function onSignedIn(result: VerifyResponse) {
     signingIn.current = true;
     await completeSignIn(result);
+    // A Magic Ask search made before signing in is turned into an ask first.
+    if (readPendingClaim()) {
+      router.replace('/my-asks/claim');
+      return;
+    }
     router.replace(
       result.isNewUser || !result.user.profile?.fullName ? '/settings/profile?welcome=1' : next,
     );

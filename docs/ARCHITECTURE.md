@@ -24,12 +24,27 @@ emitted and handled, and message templates.
 
 Rules, enforced by tests:
 
-- A module imports only its own files and `src/core/index.ts` (`test/unit/architecture.spec.ts`).
-- The core never imports modules.
+- A module imports only its own files, `src/core/index.ts` and `src/contracts`
+  (`test/unit/architecture.spec.ts`).
+- The core never imports modules; `src/contracts` imports neither.
 - Every controller belongs to a module (`@ModuleScope`), and the manifest lists exactly the routes
   the controllers serve, with the same permission or public flag (`test/e2e/contract.e2e-spec.ts`).
 - Every table has `id` (UUID), `created_at`, `updated_at`, `deleted_at`, and is owned by exactly one
   manifest.
+
+When a module needs data owned by another module it injects a contract token from
+`apps/api/src/contracts` instead of importing code or reading tables:
+
+| Token               | Provided by  | Used for                                                       |
+| ------------------- | ------------ | -------------------------------------------------------------- |
+| `MASTER_DATA`       | `masterdata` | Lookups, fuzzy company search, merged-company families, badges |
+| `PROFILE_DIRECTORY` | `profiles`   | Names, designations, companies and cities of members           |
+| `NETWORK_RELATIONS` | `network`    | Whether two members were introduced (after-connect links)      |
+
+DPDP data rights go through the core `PersonalDataRegistry`: each module registers an `export` and
+an `erase` function for its own tables. `GET /v1/me/data-export` collects every module's export;
+`POST /v1/me/erase` erases module data first, then anonymises and closes the account. Audit log
+entries are kept.
 
 At startup `ModuleSyncService` writes manifests to the database (under an advisory lock): system
 roles, module rows, permissions, default settings rows and message templates. Permissions are
@@ -90,6 +105,15 @@ and must be listed in the module manifest; they must be idempotent.
 channels: `IN_APP` (the `notifications` table) and `EMAIL` (SMTP, Resend, Amazon SES or log,
 selected by the `email.provider` setting). SMS and WhatsApp channels are plugins.
 
+## Files
+
+Uploaded images (profile photos, member company logos, group logos) go to S3-compatible storage
+(MinIO locally) through `FilesService` in the core. The API checks the first bytes (JPEG, PNG or
+WebP only, up to 2 MB), stores each upload under a new random id and serves it at
+`GET /v1/files/:id` with a one-year immutable cache header; replacing an image deletes the old
+object. Without `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` uploads answer 503
+`FILE_STORAGE_NOT_CONFIGURED`. Tests replace the storage with `MemoryFileStorage`.
+
 ## Database
 
 - Prisma multi-file schema in `apps/api/prisma/schema` (one file per module) and SQL migrations in
@@ -104,6 +128,10 @@ selected by the `email.provider` setting). SMS and WhatsApp channels are plugins
 
 `@rnp/plugin-sdk` defines the manifest, events, notification channel and plugin runtime contract
 (`definePlugin({ manifest, register(context) })`). Plugin tables are prefixed with the plugin key.
-`packages/plugin-sdk/template` is a complete notification-channel plugin. Installing plugins at
+`packages/plugin-sdk/template` is a complete notification-channel plugin, and `plugins/hello-world`
+is a UI-only plugin that ships with the build. Bundled plugins are listed in
+`apps/api/src/plugins/index.ts`; the core `PluginHost` registers each manifest like a module (so it
+can be enabled and disabled), calls `register(context)` and wires the returned notification channels
+(gated by the enabled flag) and event handlers. Installing plugins at
 runtime (permissions prompt, reversible migrations, auto-generated settings page) is delivered in
 phase 10; the settings page generation already works for any manifest.

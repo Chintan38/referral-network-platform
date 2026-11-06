@@ -1,5 +1,6 @@
 'use client';
 
+import { OTP_CODE_LENGTH } from '@rnp/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { OtpInput } from './otp-input';
 import { Alert } from './ui/alert';
@@ -74,7 +75,7 @@ export function SignInForm({
       setCode('');
       setResendIn(res.resendAfterSeconds);
       setNotice(
-        `We sent a 6-digit code to ${email.trim().toLowerCase()}. It expires in ${Math.round(res.expiresInSeconds / 60)} minutes.`,
+        `We sent a ${OTP_CODE_LENGTH}-digit code to ${email.trim().toLowerCase()}. It expires in ${Math.round(res.expiresInSeconds / 60)} minutes.`,
       );
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === 'OTP_COOLDOWN') {
@@ -91,7 +92,7 @@ export function SignInForm({
   }
 
   async function verify(value: string) {
-    if (value.length !== 6 || busy) return;
+    if (value.length !== OTP_CODE_LENGTH || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -151,13 +152,19 @@ export function SignInForm({
       <OtpInput
         value={code}
         onChange={setCode}
+        length={OTP_CODE_LENGTH}
         onComplete={(value) => void verify(value)}
         disabled={busy}
         invalid={Boolean(error)}
         autoFocus
       />
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <Button type="submit" size="lg" className="w-full" disabled={busy || code.length !== 6}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={busy || code.length !== OTP_CODE_LENGTH}
+      >
         {busy ? 'Checking…' : 'Sign in'}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

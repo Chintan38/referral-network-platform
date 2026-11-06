@@ -54,6 +54,14 @@ describe('module boundaries', () => {
     expect(violations).toEqual([]);
   });
 
+  it('contracts are interfaces only and import no module or core code', () => {
+    const contracts = path.join(SRC, 'contracts');
+    const violations = walk(contracts)
+      .flatMap((file) => relativeImports(file).map((target) => ({ file, target })))
+      .map(({ file, target }) => `${path.relative(SRC, file)} -> ${path.relative(SRC, target)}`);
+    expect(violations).toEqual([]);
+  });
+
   it('the core never imports feature modules', () => {
     const violations = walk(CORE)
       .flatMap((file) => relativeImports(file).map((target) => ({ file, target })))

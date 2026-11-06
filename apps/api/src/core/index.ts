@@ -26,6 +26,7 @@ export {
   NotificationsService,
   type SendNotificationInput,
 } from './notifications/notifications.service.js';
+export { PluginHost } from './plugins/plugin-host.service.js';
 export { QUEUES, QueueService, type QueueName } from './queue/queue.service.js';
 export { RateLimiter } from './rate-limit/rate-limiter.service.js';
 export { SettingsService } from './settings/settings.service.js';
@@ -38,6 +39,9 @@ export {
   RUNTIME,
   type Runtime,
 } from './tokens.js';
-export { normalizeEmail, UsersService } from './users/users.service.js';
+export { FilesService, type UploadedImageFile } from './storage/files.service.js';
+export { ImageUpload } from './storage/image-upload.js';
+export { PersonalDataRegistry, type PersonalDataHandler } from './users/personal-data.registry.js';
+export { normalizeEmail, UsersService, type PersonProfile } from './users/users.service.js';
 export { RolesService } from './users/roles.service.js';
 export type { Env } from '../config/env.js';

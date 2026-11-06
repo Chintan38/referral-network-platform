@@ -1,0 +1,261 @@
+// Master data: industries, departments, seniority levels, cities, companies and their aliases,
+// business groups with cities and chapters, group memberships and the companies of a user.
+// Owned by the `masterdata` module. Other tables store IDs from these tables, never typed text.
+
+enum MembershipStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+
+  @@map("membership_status")
+}
+
+model Industry {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  companies Company[]
+
+  @@map("industries")
+}
+
+model Department {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  // Back-relations for the network module.
+  connections Connection[]
+  asks        Ask[]
+
+  @@map("departments")
+}
+
+/// rank orders the levels (higher = more senior) so matching can ask for "Manager or above".
+model SeniorityLevel {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String    @unique
+  rank      Int       @unique
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  // Back-relations for the network module.
+  connections Connection[]
+  asks        Ask[]
+
+  @@map("seniority_levels")
+}
+
+model City {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  state     String
+  /// ISO 3166-1 alpha-2 code.
+  country   String    @default("IN")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  companies   Company[]
+  groupCities GroupCity[]
+  // Back-relation for the core profiles table.
+  profiles    Profile[]
+  // Back-relations for the network module.
+  connections Connection[]
+  asks        Ask[]
+
+  @@unique([name, state, country])
+  @@map("cities")
+}
+
+/// A company in the master list. merged_into_id points at the surviving company after an
+/// admin merges duplicates; merged companies are hidden from search.
+model Company {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String    @unique
+  industryId   String?   @map("industry_id") @db.Uuid
+  cityId       String?   @map("city_id") @db.Uuid
+  website      String?
+  isVerified   Boolean   @default(false) @map("is_verified")
+  mergedIntoId String?   @map("merged_into_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  industry      Industry?      @relation(fields: [industryId], references: [id], onDelete: SetNull)
+  city          City?          @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  mergedInto    Company?       @relation("CompanyMerge", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedFrom    Company[]      @relation("CompanyMerge")
+  aliases       CompanyAlias[]
+  userCompanies UserCompany[]
+  // Back-relations for the network module.
+  connections   Connection[]
+  asks          Ask[]
+  guestQueries  GuestQuery[]
+
+  @@index([industryId])
+  @@index([cityId])
+  @@index([mergedIntoId])
+  @@map("companies")
+}
+
+/// Every spelling of a company, including its own name ("L&T", "Larsen & Toubro").
+/// normalized comes from normalizeCompanyName() in @rnp/shared and has a pg_trgm GIN index
+/// (created in the migration) for fuzzy matching.
+model CompanyAlias {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  alias      String
+  normalized String    @unique
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([normalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "company_aliases_normalized_trgm_idx")
+  @@map("company_aliases")
+}
+
+/// BNI, Rotary, Lions, trade associations and others. Hierarchy: group, city, chapter.
+model BusinessGroup {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String    @unique
+  slug       String    @unique
+  website    String?
+  /// Group logo in file storage, shown on the badges of verified members.
+  logoFileId String?   @map("logo_file_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  cities      GroupCity[]
+  memberships Membership[]
+
+  @@map("business_groups")
+}
+
+model GroupCity {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId   String    @map("group_id") @db.Uuid
+  cityId    String    @map("city_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  group    BusinessGroup  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  city     City           @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  chapters GroupChapter[]
+
+  @@unique([groupId, cityId])
+  @@index([cityId])
+  @@map("group_cities")
+}
+
+model GroupChapter {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupCityId String    @map("group_city_id") @db.Uuid
+  name        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  groupCity   GroupCity    @relation(fields: [groupCityId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+
+  @@unique([groupCityId, name])
+  @@map("group_chapters")
+}
+
+/// Membership of a business group. One row per (user, chapter); a membership without a chapter
+/// is unique per (user, group) through a partial index in the migration.
+/// The badge counts as verified only after an admin confirms it.
+model Membership {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String           @map("user_id") @db.Uuid
+  groupId      String           @map("group_id") @db.Uuid
+  chapterId    String?          @map("chapter_id") @db.Uuid
+  memberNumber String?          @map("member_number")
+  joinYear     Int?             @map("join_year")
+  status       MembershipStatus @default(PENDING)
+  verifiedAt   DateTime?        @map("verified_at") @db.Timestamptz(3)
+  verifiedById String?          @map("verified_by_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  user       User          @relation("MembershipUser", fields: [userId], references: [id], onDelete: Restrict)
+  group      BusinessGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  chapter    GroupChapter? @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  verifiedBy User?         @relation("MembershipVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, chapterId])
+  @@index([groupId, status])
+  @@index([chapterId])
+  @@map("memberships")
+}
+
+/// Companies a user works for or owns. At most one primary company per user (partial index in
+/// the migration).
+model UserCompany {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  designation String?
+  isPrimary   Boolean   @default(false) @map("is_primary")
+  /// The member's logo for this business, shown on their profile.
+  logoFileId  String?   @map("logo_file_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, companyId])
+  @@index([companyId])
+  @@map("user_companies")
+}
+
+/// General business categories: Schools, Hospitals, Pharmacies, Real Estate and so on.
+/// Members list the categories they work with; connections and asks may name one.
+model BusinessCategory {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  userCategories UserCategory[]
+  // Back-relations for the network module.
+  connections    Connection[]
+  asks           Ask[]
+
+  @@map("business_categories")
+}
+
+/// Categories a member works with, shown on their profile and used for suggestions.
+model UserCategory {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  categoryId String    @map("category_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category BusinessCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, categoryId])
+  @@index([categoryId])
+  @@map("user_categories")
+}

@@ -8,7 +8,8 @@ The product name is a setting (`platform.name`), so the working name can change 
 
 This repository is built in phases. **Phase 1** (this state) contains the platform foundation:
 
-- Monorepo: NestJS API (`apps/api`), Next.js web app (`apps/web`), Plugin SDK (`packages/plugin-sdk`).
+- Monorepo: NestJS API (`apps/api`), Next.js web app (`apps/web`), Plugin SDK (`packages/plugin-sdk`),
+  shared helpers and types (`packages/shared`), bundled plugins (`plugins/`).
 - Core: users, profiles, roles and permissions (scoped grants), settings with encrypted secrets,
   module registry with manifests, transactional event outbox with retries, notification channel
   registry (in-app, email via SMTP / Resend / SES), message templates, append-only audit log,
@@ -25,7 +26,7 @@ for how modules, permissions, settings and events work.
 ## Requirements
 
 - Node.js 22.12 or newer, pnpm 10 (`corepack enable`)
-- Docker (for PostgreSQL 16, Redis 7 and Mailpit in development)
+- Docker (for PostgreSQL 16, Redis 7, Mailpit and MinIO in development)
 
 ## Local development
 
@@ -36,12 +37,13 @@ corepack enable
 pnpm install
 cp .env.example .env
 
-# PostgreSQL (with the rnp_test database), Redis and Mailpit
+# PostgreSQL (with the rnp_test database), Redis, Mailpit and MinIO
 docker compose up -d
 
-pnpm build:sdk
+pnpm build:packages      # plugin SDK, shared package and bundled plugins
 pnpm db:migrate          # applies prisma/migrations to DATABASE_URL
-pnpm db:seed             # syncs modules, writes SEED_* email settings, makes SEED_SUPER_ADMIN_EMAIL a Super Admin
+pnpm db:seed             # syncs modules, writes SEED_* email settings, makes SEED_SUPER_ADMIN_EMAIL a Super Admin,
+                         # adds default master data (industries, departments, levels, cities, groups)
 
 pnpm dev:api             # http://localhost:4000/v1  (OpenAPI: http://localhost:4000/v1/docs)
 pnpm dev:web             # http://localhost:3000 (in a second terminal)
@@ -88,6 +90,8 @@ the `nginx` service.
 apps/api            NestJS API (REST /v1), worker process, Prisma schema and migrations
 apps/web            Next.js App Router web app
 packages/plugin-sdk Manifest, event and channel types; plugin template
+packages/shared     API types and helpers used by both apps (OTP rules, company names, network views)
+plugins/hello-world Example plugin: menu item, page and dashboard widget
 infra               Nginx template, Postgres init script, helper scripts
 docs                Architecture and roadmap
 ```

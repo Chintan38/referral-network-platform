@@ -86,7 +86,25 @@ export const coreManifest = defineModule({
       description: 'Public settings (branding, locale)',
     },
     { method: 'GET', path: '/me', description: 'Current user, roles and permissions' },
-    { method: 'PATCH', path: '/me/profile', description: 'Update own basic profile' },
+    { method: 'PATCH', path: '/me/profile', description: 'Update own profile' },
+    {
+      method: 'GET',
+      path: '/me/data-export',
+      description: 'Download all personal data held about the current user (JSON)',
+    },
+    { method: 'PUT', path: '/me/photo', description: 'Upload my profile photo (multipart "file")' },
+    { method: 'DELETE', path: '/me/photo', description: 'Remove my profile photo' },
+    {
+      method: 'GET',
+      path: '/files/:id',
+      public: true,
+      description: 'An uploaded image (profile photo or logo)',
+    },
+    {
+      method: 'POST',
+      path: '/me/erase',
+      description: 'Erase the personal data of the current user and close the account',
+    },
     {
       method: 'GET',
       path: '/ui/extensions',
@@ -517,7 +535,11 @@ export const coreManifest = defineModule({
       order: 61,
     },
   ],
-  migrations: ['20261027000100_core'],
+  migrations: [
+    '20261027000100_core',
+    '20261101000100_profile_details',
+    '20261104000100_profile_photo',
+  ],
   tables: [
     'users',
     'profiles',
@@ -541,6 +563,7 @@ export const coreManifest = defineModule({
       'user.role_revoked',
       'module.toggled',
       'settings.changed',
+      'user.erased',
     ],
     handles: ['user.registered', 'user.status_changed'],
   },

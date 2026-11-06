@@ -1,9 +1,20 @@
+import helloWorld from '@rnp/plugin-hello-world';
 import { validateManifest } from '@rnp/plugin-sdk';
 import { describe, expect, it } from 'vitest';
 import { coreManifest } from '../../src/core/core.manifest.js';
 import { authManifest } from '../../src/modules/auth/auth.manifest.js';
+import { masterDataManifest } from '../../src/modules/masterdata/masterdata.manifest.js';
+import { networkManifest } from '../../src/modules/network/network.manifest.js';
+import { profilesManifest } from '../../src/modules/profiles/profiles.manifest.js';
 
-const manifests = [coreManifest, authManifest];
+const manifests = [
+  coreManifest,
+  authManifest,
+  masterDataManifest,
+  profilesManifest,
+  networkManifest,
+  helloWorld.manifest,
+];
 
 describe('built-in manifests', () => {
   it('are valid', () => {

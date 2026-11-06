@@ -287,7 +287,45 @@ describe('Administration', () => {
       fullName: 'Asha Mehta',
       locale: 'gu',
       timezone: 'Asia/Kolkata',
+      designation: null,
+      cityId: null,
+      bio: null,
+      phone: null,
+      languages: [],
+      leaderboardOptOut: false,
+      emailNotifications: true,
+      photoFileId: null,
     });
     await ctx.http.patch('/v1/me/profile').set(as(member)).send({ locale: 'xx' }).expect(400);
+
+    const details = await ctx.http
+      .patch('/v1/me/profile')
+      .set(as(member))
+      .send({
+        designation: ' Purchase Manager ',
+        phone: '+91 98000 00000',
+        languages: ['English', 'Gujarati'],
+        leaderboardOptOut: true,
+      })
+      .expect(200);
+    expect(details.body.profile).toMatchObject({
+      designation: 'Purchase Manager',
+      phone: '+919800000000',
+      languages: ['English', 'Gujarati'],
+      leaderboardOptOut: true,
+    });
+    const cleared = await ctx.http
+      .patch('/v1/me/profile')
+      .set(as(member))
+      .send({ designation: '', phone: null })
+      .expect(200);
+    expect(cleared.body.profile).toMatchObject({ designation: null, phone: null });
+    await ctx.http.patch('/v1/me/profile').set(as(member)).send({ phone: '12345' }).expect(400);
+    const badCity = await ctx.http
+      .patch('/v1/me/profile')
+      .set(as(member))
+      .send({ cityId: '00000000-0000-4000-8000-000000000000' })
+      .expect(400);
+    expect(badCity.body.code).toBe('CITY_NOT_FOUND');
   });
 });

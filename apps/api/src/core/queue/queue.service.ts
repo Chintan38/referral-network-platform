@@ -8,6 +8,7 @@ export const QUEUES = {
   events: 'events',
   notifications: 'notifications',
   maintenance: 'maintenance',
+  matching: 'matching',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -18,6 +19,7 @@ const CONCURRENCY: Record<QueueName, number> = {
   events: 10,
   notifications: 5,
   maintenance: 1,
+  matching: 5,
 };
 
 interface Scheduler {

@@ -1,7 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { DomainEvent } from '@rnp/plugin-sdk';
 import type { Job } from 'bullmq';
-import { HandlesEvent, QUEUES, QueueService } from '../../core/index.js';
+import {
+  HandlesEvent,
+  PersonalDataRegistry,
+  QUEUES,
+  QueueService,
+  UsersService,
+} from '../../core/index.js';
+import { AUTH_MODULE_KEY } from './auth.manifest.js';
 import { OtpService } from './otp.service.js';
 import { SessionService } from './session.service.js';
 
@@ -19,9 +26,20 @@ export class AuthHandlers {
     private readonly sessions: SessionService,
     private readonly otp: OtpService,
     queues: QueueService,
+    personalData: PersonalDataRegistry,
+    users: UsersService,
   ) {
     queues.registerProcessor(QUEUES.maintenance, CLEANUP_JOB, (job: Job) => this.cleanup(job));
     queues.registerScheduler(QUEUES.maintenance, 'auth-cleanup-hourly', 3600_000, CLEANUP_JOB);
+    personalData.register({
+      moduleKey: AUTH_MODULE_KEY,
+      export: async (userId) => ({ sessions: await this.sessions.exportForUser(userId) }),
+      erase: async (userId) => {
+        await this.sessions.deleteAllForUser(userId);
+        const email = await users.emailOf(userId);
+        if (email) await this.otp.deleteForEmail(email);
+      },
+    });
   }
 
   /** A blocked user is signed out everywhere. */

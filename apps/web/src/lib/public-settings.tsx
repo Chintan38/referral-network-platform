@@ -10,6 +10,8 @@ export interface PublicSettings {
   'platform.default_locale': string;
   'platform.default_timezone': string;
   'auth.registration_enabled': boolean;
+  /** Present only while the Hello World plugin is enabled. */
+  'hello-world.greeting'?: string;
 }
 
 export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {

@@ -26,6 +26,10 @@ describe('Module registry and event bus', () => {
       ['auth', true],
       ['core', true],
       ['demo', true],
+      ['hello-world', true],
+      ['masterdata', true],
+      ['network', true],
+      ['profiles', true],
     ]);
     const demoPermission = await ctx.db.rolePermission.findMany({
       where: { permission: { key: 'demo.use' } },
@@ -52,12 +56,22 @@ describe('Module registry and event bus', () => {
     const res = await ctx.http.get('/v1/ui/extensions').set(as(member)).expect(200);
     expect(res.body.slots.menu.map((m: { id: string }) => m.id)).toEqual([
       'core.dashboard',
+      'network.connections',
+      'network.asks',
+      'network.requests',
+      'network.chats',
+      'network.explore',
       'demo.menu',
+      'profiles.directory',
+      'profiles.member-connections',
+      'profiles.my-profile',
+      'hello-world.menu',
       'core.notifications',
     ]);
     expect(res.body.slots.adminPage).toEqual([]);
     expect(res.body.slots.settingsPage.map((m: { id: string }) => m.id)).toEqual([
       'core.profile',
+      'profiles.privacy',
       'auth.sessions',
     ]);
   });
@@ -170,11 +184,53 @@ describe('Module registry and event bus', () => {
     expect(again.body.code).toBe('NOT_RETRYABLE');
   });
 
+  it('loads the hello-world plugin and hides its menu item, widget and setting when disabled', async () => {
+    const modules = await ctx.http.get('/v1/admin/modules').set(as(root)).expect(200);
+    expect(modules.body.items.find((m: { key: string }) => m.key === 'hello-world')).toMatchObject({
+      kind: 'plugin',
+      pluginType: 'ui-extension',
+      enabled: true,
+    });
+
+    const ids = async () => {
+      const res = await ctx.http.get('/v1/ui/extensions').set(as(member)).expect(200);
+      return [...res.body.slots.menu, ...res.body.slots.dashboardWidget].map(
+        (e: { id: string }) => e.id,
+      );
+    };
+    expect(await ids()).toEqual(expect.arrayContaining(['hello-world.menu', 'hello-world.widget']));
+    const pub = await ctx.http.get('/v1/settings/public').expect(200);
+    expect(pub.body['hello-world.greeting']).toBe('Hello');
+
+    await ctx.http
+      .patch('/v1/admin/modules/hello-world')
+      .set(as(root))
+      .send({ enabled: false })
+      .expect(200);
+    expect((await ids()).filter((id) => id.startsWith('hello-world.'))).toEqual([]);
+    const hidden = await ctx.http.get('/v1/settings/public').expect(200);
+    expect(hidden.body).not.toHaveProperty('hello-world.greeting');
+
+    await ctx.http
+      .patch('/v1/admin/modules/hello-world')
+      .set(as(root))
+      .send({ enabled: true })
+      .expect(200);
+    expect(await ids()).toEqual(expect.arrayContaining(['hello-world.menu', 'hello-world.widget']));
+  });
+
   it('lists modules with versions, dependencies and dependents', async () => {
     const res = await ctx.http.get('/v1/admin/modules').set(as(root)).expect(200);
     const core = res.body.items.find((m: { key: string }) => m.key === 'core');
     expect(core).toMatchObject({ version: '0.1.0', required: true, active: true });
-    expect(core.dependents.sort()).toEqual(['auth', 'demo']);
+    expect(core.dependents.sort()).toEqual([
+      'auth',
+      'demo',
+      'hello-world',
+      'masterdata',
+      'network',
+      'profiles',
+    ]);
     await ctx.http.get('/v1/admin/modules').set(as(member)).expect(403);
   });
 });

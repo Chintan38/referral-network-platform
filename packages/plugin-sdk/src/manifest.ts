@@ -25,6 +25,8 @@ export const PLUGIN_TYPES = [
   'analytics-widget',
   'ai-feature',
   'import-export',
+  /** Adds menu items, dashboard widgets or pages only. */
+  'ui-extension',
 ] as const;
 export type PluginType = (typeof PLUGIN_TYPES)[number];
 

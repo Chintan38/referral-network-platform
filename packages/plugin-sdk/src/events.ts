@@ -29,6 +29,8 @@ export interface EventMap {
   'user.logged_in': { userId: string; sessionId: string; method: 'email_otp' };
   'module.toggled': { moduleKey: string; enabled: boolean };
   'settings.changed': { keys: string[] };
+  /** Personal data of the user was erased on request (DPDP). Modules erase their own data. */
+  'user.erased': { userId: string };
 }
 
 export type EventName = keyof EventMap;

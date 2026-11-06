@@ -1,0 +1,250 @@
+// Network: connections (Gives), asks, matches, introductions, chat messages and Magic Ask guest
+// queries. Owned by the `network` module.
+
+enum ConnectionVisibility {
+  MATCHING
+  PRIVATE
+
+  @@map("connection_visibility")
+}
+
+enum AskVisibility {
+  PUBLIC
+  NETWORK
+
+  @@map("ask_visibility")
+}
+
+enum AskStatus {
+  OPEN
+  MATCHED
+  CLOSED
+  EXPIRED
+
+  @@map("ask_status")
+}
+
+enum AskSource {
+  DIRECT
+  MAGIC_ASK
+
+  @@map("ask_source")
+}
+
+enum MatchStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  WITHDRAWN
+
+  @@map("match_status")
+}
+
+enum IntroductionStatus {
+  ACTIVE
+  CLOSED
+
+  @@map("introduction_status")
+}
+
+enum IntroOutcome {
+  INTRO_DONE
+  BUSINESS_CLOSED
+  NO_RESULT
+
+  @@map("intro_outcome")
+}
+
+/// A Give: someone the owner knows at a company, optionally with department, level, location,
+/// branch and business category. contact_name_enc and contact_phone_enc are AES-256-GCM
+/// encrypted. Only the owner ever sees the decrypted name; the phone is never returned.
+/// consent_recorded_at is set when they are stored.
+model Connection {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId              String               @map("owner_id") @db.Uuid
+  companyId            String               @map("company_id") @db.Uuid
+  departmentId         String?              @map("department_id") @db.Uuid
+  seniorityLevelId     String?              @map("seniority_level_id") @db.Uuid
+  /// The person's job title, as the owner describes it.
+  designation          String?
+  /// Where the company (or the branch the person works at) is.
+  cityId               String?              @map("city_id") @db.Uuid
+  address              String?
+  /// Plant or branch where the person works.
+  branch               String?
+  categoryId           String?              @map("category_id") @db.Uuid
+  yearsKnown           Int?                 @map("years_known")
+  /// 1 (met once) to 5 (close relationship).
+  relationshipStrength Int                  @default(3) @map("relationship_strength")
+  notes                String?
+  visibility           ConnectionVisibility @default(MATCHING)
+  contactNameEnc       String?              @map("contact_name_enc")
+  contactPhoneEnc      String?              @map("contact_phone_enc")
+  consentRecordedAt    DateTime?            @map("consent_recorded_at") @db.Timestamptz(3)
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt            DateTime?            @map("deleted_at") @db.Timestamptz(3)
+
+  owner          User              @relation("ConnectionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  company        Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  department     Department?       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  seniorityLevel SeniorityLevel?   @relation(fields: [seniorityLevelId], references: [id], onDelete: Restrict)
+  city           City?             @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  category       BusinessCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  matches        AskMatch[]
+
+  @@index([companyId, departmentId])
+  @@index([categoryId])
+  @@index([ownerId])
+  @@map("connections")
+}
+
+/// What a member needs: an introduction to a company or to a business category (or both),
+/// optionally in a city, a department and at a minimum level.
+/// urgency is 1 (whenever possible) to 5 (very urgent).
+model Ask {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  askerId             String        @map("asker_id") @db.Uuid
+  companyId           String?       @map("company_id") @db.Uuid
+  categoryId          String?       @map("category_id") @db.Uuid
+  cityId              String?       @map("city_id") @db.Uuid
+  departmentId        String?       @map("department_id") @db.Uuid
+  minSeniorityLevelId String?       @map("min_seniority_level_id") @db.Uuid
+  purpose             String
+  urgency             Int           @default(3)
+  visibility          AskVisibility @default(NETWORK)
+  status              AskStatus     @default(OPEN)
+  source              AskSource     @default(DIRECT)
+  expiresAt           DateTime      @map("expires_at") @db.Timestamptz(3)
+  closedAt            DateTime?     @map("closed_at") @db.Timestamptz(3)
+  lastMatchedAt       DateTime?     @map("last_matched_at") @db.Timestamptz(3)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  asker             User              @relation("AskAsker", fields: [askerId], references: [id], onDelete: Restrict)
+  company           Company?          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  category          BusinessCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  city              City?             @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  department        Department?       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  minSeniorityLevel SeniorityLevel?   @relation(fields: [minSeniorityLevelId], references: [id], onDelete: Restrict)
+  matches           AskMatch[]
+  introductions     Introduction[]
+  guestQuery        GuestQuery?
+
+  @@index([status, expiresAt])
+  @@index([askerId, status])
+  @@index([companyId])
+  @@index([categoryId])
+  @@index([visibility, status, createdAt])
+  @@map("asks")
+}
+
+/// A holder whose connection matches an ask. One row per (ask, holder), using the holder's best
+/// matching connection. The asker never learns who is matched until the holder accepts.
+model AskMatch {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  askId         String      @map("ask_id") @db.Uuid
+  connectionId  String      @map("connection_id") @db.Uuid
+  holderId      String      @map("holder_id") @db.Uuid
+  score         Float
+  status        MatchStatus @default(PENDING)
+  notifiedAt    DateTime?   @map("notified_at") @db.Timestamptz(3)
+  respondedAt   DateTime?   @map("responded_at") @db.Timestamptz(3)
+  declineReason String?     @map("decline_reason")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  ask          Ask           @relation(fields: [askId], references: [id], onDelete: Cascade)
+  connection   Connection    @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  holder       User          @relation("AskMatchHolder", fields: [holderId], references: [id], onDelete: Restrict)
+  introduction Introduction?
+
+  @@unique([askId, holderId])
+  @@index([holderId, status])
+  @@index([connectionId])
+  @@map("ask_matches")
+}
+
+/// Created when a holder accepts a match. Opens the chat between asker and holder.
+/// Each side records its own outcome; the introduction closes when both have.
+model Introduction {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  askId           String             @map("ask_id") @db.Uuid
+  matchId         String             @unique @map("match_id") @db.Uuid
+  askerId         String             @map("asker_id") @db.Uuid
+  holderId        String             @map("holder_id") @db.Uuid
+  status          IntroductionStatus @default(ACTIVE)
+  askerOutcome    IntroOutcome?      @map("asker_outcome")
+  askerDealValue  Int?               @map("asker_deal_value")
+  askerFeedback   String?            @map("asker_feedback")
+  askerOutcomeAt  DateTime?          @map("asker_outcome_at") @db.Timestamptz(3)
+  holderOutcome   IntroOutcome?      @map("holder_outcome")
+  holderDealValue Int?               @map("holder_deal_value")
+  holderFeedback  String?            @map("holder_feedback")
+  holderOutcomeAt DateTime?          @map("holder_outcome_at") @db.Timestamptz(3)
+  lastMessageAt   DateTime?          @map("last_message_at") @db.Timestamptz(3)
+  closedAt        DateTime?          @map("closed_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  ask      Ask       @relation(fields: [askId], references: [id], onDelete: Restrict)
+  match    AskMatch  @relation(fields: [matchId], references: [id], onDelete: Restrict)
+  asker    User      @relation("IntroductionAsker", fields: [askerId], references: [id], onDelete: Restrict)
+  holder   User      @relation("IntroductionHolder", fields: [holderId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@index([askerId, status])
+  @@index([holderId, status])
+  @@index([askId])
+  @@map("introductions")
+}
+
+/// Chat message inside an introduction.
+model Message {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  introductionId String    @map("introduction_id") @db.Uuid
+  senderId       String    @map("sender_id") @db.Uuid
+  body           String
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  introduction Introduction @relation(fields: [introductionId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([introductionId, createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+/// A Magic Ask box search by a guest (or a member). Only the SHA-256 of the claim token is
+/// stored. After sign-in the token is claimed and turned into an Ask.
+model GuestQuery {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash           String    @unique @map("token_hash")
+  query               String
+  companyId           String    @map("company_id") @db.Uuid
+  departmentId        String?   @map("department_id") @db.Uuid
+  minSeniorityLevelId String?   @map("min_seniority_level_id") @db.Uuid
+  matchCount          Int       @map("match_count")
+  claimedById         String?   @map("claimed_by_id") @db.Uuid
+  claimedAt           DateTime? @map("claimed_at") @db.Timestamptz(3)
+  askId               String?   @unique @map("ask_id") @db.Uuid
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  claimedBy User?   @relation("GuestQueryClaimedBy", fields: [claimedById], references: [id], onDelete: SetNull)
+  ask       Ask?    @relation(fields: [askId], references: [id], onDelete: SetNull)
+
+  @@index([claimedById])
+  @@index([expiresAt])
+  @@map("guest_queries")
+}

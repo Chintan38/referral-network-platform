@@ -14,6 +14,7 @@ import type {
 } from '../../src/core/notifications/email/email-transport.js';
 import { EmailTransportFactory } from '../../src/core/notifications/email/email-transport.factory.js';
 import { SettingsService } from '../../src/core/settings/settings.service.js';
+import { FileStorage, MemoryFileStorage } from '../../src/core/storage/file-storage.js';
 import { PRISMA } from '../../src/core/tokens.js';
 import { RolesService } from '../../src/core/users/roles.service.js';
 
@@ -94,6 +95,7 @@ export class TestContext {
   constructor(
     readonly app: NestExpressApplication,
     readonly mail: MemoryEmailTransport,
+    readonly files: MemoryFileStorage,
   ) {}
 
   get http() {
@@ -149,17 +151,20 @@ export async function createTestApp(
 ): Promise<TestContext> {
   await resetState();
   const mail = new MemoryEmailTransport();
+  const files = new MemoryFileStorage();
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.forRoot({ http: true, workers: true }, extra)],
   })
     .overrideProvider(EmailTransportFactory)
     .useValue({ create: async () => mail })
+    .overrideProvider(FileStorage)
+    .useValue(files)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: ['error'] });
   configureApp(app, parseEnv());
   app.enableShutdownHooks();
   await app.init();
-  const ctx = new TestContext(app, mail);
+  const ctx = new TestContext(app, mail, files);
   await ctx.settings.update(
     {
       'auth.otp_max_requests_per_ip_per_hour': 10_000,

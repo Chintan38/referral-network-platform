@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import type { ComponentType } from 'react';
 import { Badge } from '../ui/badge';
+import { HelloWorldWidget } from './hello-world';
+import { NetworkSummaryWidget } from './network-summary';
 import { useAuth } from '@/lib/auth';
 import type { UiExtension } from '@/lib/types';
 import { formatDateTime } from '@/lib/utils';
@@ -51,4 +53,6 @@ function AccountSummary() {
  */
 export const WIDGETS: Record<string, ComponentType<{ extension: UiExtension }>> = {
   'core.account-summary': AccountSummary,
+  'hello-world.widget': HelloWorldWidget,
+  'network.summary': NetworkSummaryWidget,
 };

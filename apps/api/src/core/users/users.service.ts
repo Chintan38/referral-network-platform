@@ -8,6 +8,7 @@ import { ApiError } from '../http/api-error.js';
 import { pageArgs, type Paginated, type PageQueryDto } from '../http/pagination.js';
 import type { RequestMeta } from '../http/request-meta.js';
 import { GLOBAL_SCOPE_ID, GLOBAL_SCOPE_TYPE, PRISMA } from '../tokens.js';
+import { PersonalDataRegistry } from './personal-data.registry.js';
 
 export type RegistrationMethod = 'email_otp' | 'admin' | 'seed';
 
@@ -28,7 +29,43 @@ export interface ProfileUpdate {
   fullName?: string;
   locale?: string;
   timezone?: string;
+  designation?: string | null;
+  cityId?: string | null;
+  bio?: string | null;
+  phone?: string | null;
+  languages?: string[];
+  leaderboardOptOut?: boolean;
+  emailNotifications?: boolean;
 }
+
+/** What other modules may know about a person. Never includes the email address. */
+export interface PersonProfile {
+  userId: string;
+  fullName: string | null;
+  designation: string | null;
+  cityId: string | null;
+  bio: string | null;
+  languages: string[];
+  leaderboardOptOut: boolean;
+  emailNotifications: boolean;
+  photoFileId: string | null;
+  active: boolean;
+  lastLoginAt: Date | null;
+}
+
+const profileSelect = {
+  fullName: true,
+  locale: true,
+  timezone: true,
+  designation: true,
+  cityId: true,
+  bio: true,
+  phone: true,
+  languages: true,
+  leaderboardOptOut: true,
+  emailNotifications: true,
+  photoFileId: true,
+} satisfies Prisma.ProfileSelect;
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -41,7 +78,7 @@ const userSummarySelect = {
   emailVerifiedAt: true,
   lastLoginAt: true,
   createdAt: true,
-  profile: { select: { fullName: true, locale: true, timezone: true } },
+  profile: { select: profileSelect },
   userRoles: {
     where: { deletedAt: null },
     select: {
@@ -64,6 +101,7 @@ export class UsersService {
     private readonly events: EventBus,
     private readonly audit: AuditService,
     private readonly authz: AuthorizationService,
+    private readonly personalData: PersonalDataRegistry,
   ) {}
 
   async findById(id: string) {
@@ -215,12 +253,207 @@ export class UsersService {
   }
 
   async updateProfile(userId: string, update: ProfileUpdate) {
+    if (update.phone) {
+      const taken = await this.db.profile.findFirst({
+        where: { phone: update.phone, userId: { not: userId }, deletedAt: undefined },
+        select: { id: true },
+      });
+      if (taken) {
+        throw new ApiError(
+          HttpStatus.CONFLICT,
+          'PHONE_TAKEN',
+          'This phone number is already on another profile',
+        );
+      }
+    }
+    try {
+      await this.db.profile.upsert({
+        where: { userId },
+        create: { userId, ...update },
+        update,
+      });
+    } catch (error) {
+      // city_id references the master city list; an unknown id violates the foreign key.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new ApiError(HttpStatus.BAD_REQUEST, 'CITY_NOT_FOUND', 'Unknown city');
+      }
+      throw error;
+    }
+    return this.getMe(userId);
+  }
+
+  /**
+   * Sets (or with null removes) the profile photo and returns the previous file id, which the
+   * caller deletes from storage.
+   */
+  async setPhoto(userId: string, photoFileId: string | null): Promise<string | null> {
+    const previous = await this.db.profile.findUnique({
+      where: { userId },
+      select: { photoFileId: true },
+    });
     await this.db.profile.upsert({
       where: { userId },
-      create: { userId, ...update },
-      update,
+      create: { userId, photoFileId },
+      update: { photoFileId },
     });
-    return this.getMe(userId);
+    return previous?.photoFileId ?? null;
+  }
+
+  /**
+   * Active members whose name matches the text, for the member directory. Never matches on
+   * email or phone.
+   */
+  async searchMemberIds(text: string, limit: number): Promise<string[]> {
+    const rows = await this.db.profile.findMany({
+      where: {
+        fullName: { contains: text, mode: 'insensitive' },
+        user: { status: 'ACTIVE', deletedAt: null },
+      },
+      take: limit,
+      select: { userId: true },
+    });
+    return rows.map((row) => row.userId);
+  }
+
+  /** Ids of active members, newest first, for browsing the member directory. */
+  async activeMemberIds(limit: number): Promise<string[]> {
+    const rows = await this.db.user.findMany({
+      where: { status: 'ACTIVE' },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  /** Profiles of active and pending users by id. Erased users are missing from the map. */
+  async profiles(userIds: string[]): Promise<Map<string, PersonProfile>> {
+    const ids = [...new Set(userIds)];
+    if (ids.length === 0) return new Map();
+    const users = await this.db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, status: true, lastLoginAt: true, profile: { select: profileSelect } },
+    });
+    return new Map(
+      users.map((u) => [
+        u.id,
+        {
+          userId: u.id,
+          fullName: u.profile?.fullName ?? null,
+          designation: u.profile?.designation ?? null,
+          cityId: u.profile?.cityId ?? null,
+          bio: u.profile?.bio ?? null,
+          languages: u.profile?.languages ?? [],
+          leaderboardOptOut: u.profile?.leaderboardOptOut ?? false,
+          emailNotifications: u.profile?.emailNotifications ?? true,
+          photoFileId: u.profile?.photoFileId ?? null,
+          active: u.status === 'ACTIVE',
+          lastLoginAt: u.lastLoginAt,
+        },
+      ]),
+    );
+  }
+
+  /** Email address for notifications. Only for delivering messages; never returned by APIs. */
+  async emailOf(userId: string): Promise<string | null> {
+    const user = await this.db.user.findUnique({ where: { id: userId }, select: { email: true } });
+    return user?.email ?? null;
+  }
+
+  /** Everything the platform stores about the user, for the DPDP data export. */
+  async exportData(userId: string) {
+    const user = await this.db.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        status: true,
+        emailVerifiedAt: true,
+        lastLoginAt: true,
+        createdAt: true,
+        profile: { select: profileSelect },
+        notifications: {
+          where: { deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          select: { type: true, title: true, body: true, readAt: true, createdAt: true },
+        },
+      },
+    });
+    if (!user) throw new ApiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'User not found');
+    return {
+      exportedAt: new Date().toISOString(),
+      account: {
+        id: user.id,
+        email: user.email,
+        status: user.status,
+        emailVerifiedAt: user.emailVerifiedAt,
+        lastLoginAt: user.lastLoginAt,
+        createdAt: user.createdAt,
+      },
+      profile: user.profile,
+      notifications: user.notifications,
+      modules: await this.personalData.exportAll(userId),
+    };
+  }
+
+  /**
+   * Erases the user's personal data (DPDP "delete my data"): every module erases its own data,
+   * then the account is anonymised and closed. Audit log entries are kept as required by law.
+   */
+  async erase(userId: string, meta: Partial<RequestMeta> = {}): Promise<void> {
+    const user = await this.findById(userId);
+    if (!user) throw new ApiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'User not found');
+    if (user.userRoles.some((grant) => grant.role.key === 'SUPER_ADMIN')) {
+      throw new ApiError(
+        HttpStatus.CONFLICT,
+        'ERASE_SUPER_ADMIN',
+        'A Super Admin account cannot be erased. Ask another Super Admin to revoke the role first.',
+      );
+    }
+    await this.personalData.eraseAll(userId);
+    const now = new Date();
+    await this.db.$transaction(async (tx) => {
+      await tx.notification.deleteMany({ where: { userId } });
+      await tx.profile.updateMany({
+        where: { userId },
+        data: {
+          fullName: null,
+          designation: null,
+          cityId: null,
+          bio: null,
+          phone: null,
+          languages: [],
+          photoFileId: null,
+          deletedAt: now,
+        },
+      });
+      await tx.userRole.updateMany({
+        where: { userId, deletedAt: null },
+        data: { deletedAt: now },
+      });
+      await tx.user.update({
+        where: { id: userId },
+        data: { email: `erased+${userId}@erased.invalid`, status: 'BLOCKED', deletedAt: now },
+      });
+      await this.audit.record(
+        {
+          actorUserId: userId,
+          action: 'user.erased',
+          entityType: 'user',
+          entityId: userId,
+          ip: meta.ip ?? null,
+          userAgent: meta.userAgent ?? null,
+        },
+        tx,
+      );
+      await this.events.publish(
+        tx,
+        'user.erased',
+        { userId },
+        { actorUserId: userId, aggregateType: 'user', aggregateId: userId },
+      );
+    });
+    await this.authz.invalidateUser(userId);
   }
 
   async search(query: UserSearch) {

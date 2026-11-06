@@ -8,7 +8,7 @@ Written for Windows 10 (22H2) or Windows 11. macOS and Linux differences are at 
 - 15 GB free disk space
 - Hardware virtualisation enabled in BIOS/UEFI (needed by Docker Desktop; on by default on most laptops)
 - Internet access to registry.npmjs.org, binaries.prisma.sh and Docker Hub during installation
-- Free ports: 3000 (web), 4000 (API), 5432 (PostgreSQL), 6379 (Redis), 1025 and 8025 (Mailpit)
+- Free ports: 3000 (web), 4000 (API), 5432 (PostgreSQL), 6379 (Redis), 1025 and 8025 (Mailpit), 9000 and 9001 (MinIO)
 
 ## 2. Software to install
 
@@ -17,7 +17,7 @@ Written for Windows 10 (22H2) or Windows 11. macOS and Linux differences are at 
 | Node.js            | 22 LTS (22.12 or newer) | https://nodejs.org (Windows Installer .msi)    | Runs the API, web app and tools                         |
 | pnpm               | 10.28.0                 | `npm install -g pnpm@10.28.0`                  | Installs the project's packages                         |
 | WSL 2              | latest                  | `wsl --install`                                | Required by Docker Desktop on Windows                   |
-| Docker Desktop     | latest                  | https://www.docker.com/products/docker-desktop | PostgreSQL 16, Redis 7 and Mailpit in containers        |
+| Docker Desktop     | latest                  | https://www.docker.com/products/docker-desktop | PostgreSQL 16, Redis 7, Mailpit and MinIO in containers |
 | Visual Studio Code | latest (optional)       | https://code.visualstudio.com                  | Editing the code                                        |
 | Git for Windows    | latest (optional)       | https://git-scm.com                            | Version control; Git Bash runs the `.sh` helper scripts |
 
@@ -80,11 +80,11 @@ values as they are.
 Run these once, in the project folder:
 
 ```powershell
-docker compose up -d        # starts PostgreSQL, Redis and Mailpit
-docker compose ps           # postgres and redis should show "healthy" after a few seconds
+docker compose up -d        # starts PostgreSQL, Redis, Mailpit and MinIO
+docker compose ps           # postgres, redis and minio should show "healthy" after a few seconds
 
 pnpm install                # downloads packages (a few minutes the first time)
-pnpm build:sdk              # builds the plugin SDK used by the API
+pnpm build:packages         # builds the plugin SDK, shared package and bundled plugins
 pnpm db:migrate             # creates the database tables
 pnpm db:seed                # loads modules, settings and makes your email a Super Admin
 ```
@@ -120,11 +120,12 @@ Other addresses work too: any new email registers a normal member account.
 
 Useful addresses:
 
-| Address                       | What it is                               |
-| ----------------------------- | ---------------------------------------- |
-| http://localhost:3000         | Web app                                  |
-| http://localhost:4000/v1/docs | API documentation (OpenAPI)              |
-| http://localhost:8025         | Mailpit: all emails sent by the platform |
+| Address                       | What it is                                              |
+| ----------------------------- | ------------------------------------------------------- |
+| http://localhost:3000         | Web app                                                 |
+| http://localhost:4000/v1/docs | API documentation (OpenAPI)                             |
+| http://localhost:8025         | Mailpit: all emails sent by the platform                |
+| http://localhost:9001         | MinIO console (user `rnp`, password `rnp-minio-secret`) |
 
 ## 8. Run the automated tests (optional)
 

@@ -6,6 +6,14 @@ export interface Profile {
   fullName: string | null;
   locale: string;
   timezone: string;
+  designation: string | null;
+  cityId: string | null;
+  bio: string | null;
+  phone: string | null;
+  languages: string[];
+  leaderboardOptOut: boolean;
+  emailNotifications: boolean;
+  photoFileId: string | null;
 }
 
 export interface RoleGrant {

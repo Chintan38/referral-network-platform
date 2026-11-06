@@ -22,6 +22,22 @@ describe('parseEnv', () => {
     expect(env.API_PORT).toBe(4000);
     expect(env.AUTH_COOKIE_SECURE).toBe(false);
     expect(env.AUTH_COOKIE_NAME).toBe('rnp_refresh');
+    expect(env.S3_BUCKET).toBe('rnp-files');
+    expect(env.S3_ENDPOINT).toBe('');
+    expect(env.S3_FORCE_PATH_STYLE).toBe(false);
+  });
+
+  it('accepts a MinIO endpoint and rejects malformed storage settings', () => {
+    const env = parseEnv({
+      ...valid,
+      S3_ENDPOINT: 'http://localhost:9000',
+      S3_FORCE_PATH_STYLE: 'true',
+    });
+    expect(env.S3_ENDPOINT).toBe('http://localhost:9000');
+    expect(env.S3_FORCE_PATH_STYLE).toBe(true);
+    expect(() => parseEnv({ ...valid, S3_ENDPOINT: 'not a url', S3_BUCKET: 'Bad_Bucket' })).toThrow(
+      /S3_ENDPOINT[\s\S]*S3_BUCKET/,
+    );
   });
 
   it('rejects weak secrets and malformed keys with a readable message', () => {

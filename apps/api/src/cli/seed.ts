@@ -7,6 +7,7 @@ import { loadDotenv } from '../config/load-dotenv.js';
 import { SettingsService } from '../core/settings/settings.service.js';
 import { RolesService, SUPER_ADMIN_ROLE } from '../core/users/roles.service.js';
 import { UsersService } from '../core/users/users.service.js';
+import { MasterDataService } from '../modules/masterdata/masterdata.service.js';
 
 /**
  * Idempotent first-boot seed:
@@ -14,6 +15,8 @@ import { UsersService } from '../core/users/users.service.js';
  *  2. Writes SEED_EMAIL_* / SEED_SMTP_* / SEED_RESEND_* / SEED_SES_* values into settings that an
  *     admin has not changed yet.
  *  3. Creates SEED_SUPER_ADMIN_EMAIL (if missing) and grants it SUPER_ADMIN.
+ *  4. Adds default master data (industries, departments, seniority levels, cities, business
+ *     groups) and starter companies with their common spellings, when they do not exist yet.
  *
  * Run: pnpm db:seed   (or in Docker: node dist/cli/seed.js)
  */
@@ -83,6 +86,17 @@ try {
       logger.log(`${email} is already a Super Admin`);
     }
   }
+
+  const masterData = app.get(MasterDataService);
+  const added = {
+    ...(await masterData.seedReferenceData()),
+    companies: await masterData.seedStarterCompanies(),
+  };
+  logger.log(
+    `Master data added: ${Object.entries(added)
+      .map(([list, count]) => `${list} ${count}`)
+      .join(', ')}`,
+  );
 } finally {
   await app.close();
 }

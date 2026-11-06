@@ -39,32 +39,59 @@ model User {
   updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
-  profile          Profile?
-  userRoles        UserRole[]        @relation("UserRoleUser")
-  grantedUserRoles UserRole[]        @relation("UserRoleGrantedBy")
-  updatedSettings  Setting[]
-  auditLogs        AuditLog[]
-  notifications    Notification[]
-  updatedTemplates MessageTemplate[]
+  profile                   Profile?
+  userRoles                 UserRole[]         @relation("UserRoleUser")
+  grantedUserRoles          UserRole[]         @relation("UserRoleGrantedBy")
+  updatedSettings           Setting[]
+  auditLogs                 AuditLog[]
+  notifications             Notification[]
+  updatedTemplates          MessageTemplate[]
   // Back-relation for the auth module.
-  sessions         Session[]
+  sessions                  Session[]
+  // Back-relations for the masterdata module.
+  memberships               Membership[]       @relation("MembershipUser")
+  verifiedMemberships       Membership[]       @relation("MembershipVerifiedBy")
+  userCompanies             UserCompany[]
+  userCategories            UserCategory[]
+  // Back-relations for the profiles module.
+  sentMemberConnections     MemberConnection[] @relation("MemberConnectionRequester")
+  receivedMemberConnections MemberConnection[] @relation("MemberConnectionAddressee")
+  // Back-relations for the network module.
+  connections               Connection[]       @relation("ConnectionOwner")
+  asks                      Ask[]              @relation("AskAsker")
+  askMatches                AskMatch[]         @relation("AskMatchHolder")
+  introductionsAsked        Introduction[]     @relation("IntroductionAsker")
+  introductionsHeld         Introduction[]     @relation("IntroductionHolder")
+  messages                  Message[]          @relation("MessageSender")
+  claimedGuestQueries       GuestQuery[]       @relation("GuestQueryClaimedBy")
 
   @@index([status])
   @@map("users")
 }
 
 /// Person details. Extended by later phases with additional columns.
+/// phone is an optional contact field (card, WhatsApp); it is never used for login.
 model Profile {
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId    String    @unique @map("user_id") @db.Uuid
-  fullName  String?   @map("full_name")
-  locale    String    @default("en")
-  timezone  String    @default("Asia/Kolkata")
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String    @unique @map("user_id") @db.Uuid
+  fullName           String?   @map("full_name")
+  locale             String    @default("en")
+  timezone           String    @default("Asia/Kolkata")
+  designation        String?
+  cityId             String?   @map("city_id") @db.Uuid
+  bio                String?
+  phone              String?   @unique
+  languages          String[]  @default([])
+  leaderboardOptOut  Boolean   @default(false) @map("leaderboard_opt_out")
+  emailNotifications Boolean   @default(true) @map("email_notifications")
+  /// Profile photo in file storage (served at /v1/files/:id).
+  photoFileId        String?   @map("photo_file_id") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  city City? @relation(fields: [cityId], references: [id], onDelete: SetNull)
 
   @@map("profiles")
 }

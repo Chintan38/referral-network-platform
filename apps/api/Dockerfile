@@ -17,15 +17,21 @@ FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/plugin-sdk/package.json packages/plugin-sdk/
+COPY packages/shared/package.json packages/shared/
+COPY plugins/hello-world/package.json plugins/hello-world/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
   pnpm install --frozen-lockfile --filter "@rnp/api..."
 
 FROM deps AS build
 COPY tsconfig.base.json ./
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/shared packages/shared
+COPY plugins/hello-world plugins/hello-world
 COPY apps/api apps/api
 # db:generate (part of build) also downloads the Prisma schema engine used by `migrate deploy`.
 RUN pnpm --filter @rnp/plugin-sdk build \
+  && pnpm --filter @rnp/shared build \
+  && pnpm --filter @rnp/plugin-hello-world build \
   && pnpm --filter @rnp/api build \
   && pnpm deploy --legacy --filter @rnp/api --prod /out
 
