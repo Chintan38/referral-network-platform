@@ -3,21 +3,30 @@ import { ModuleRef } from '@nestjs/core';
 import {
   EMPTY_MEMBER_STATS,
   fileUrl,
+  LEVELS,
+  type BrowseItem,
+  type BrowseResult,
+  type Level,
   type LinkVisibility,
   type MemberCard,
   type MemberSearchResult,
-  type MemberStats,
   type PersonProfileView,
   type PersonSummary,
+  type PointsSummary,
+  type RatingSummary,
   type SocialLink,
   type SocialPlatform,
 } from '@rnp/shared';
 import {
   MASTER_DATA,
   NETWORK_RELATIONS,
+  POINTS_READER,
+  TESTIMONIALS_READER,
   type MasterDataReader,
   type NetworkRelations,
+  type PointsReader,
   type ProfileDirectory,
+  type TestimonialsReader,
 } from '../../contracts/index.js';
 import { ApiError, PRISMA, UsersService, type Db } from '../../core/index.js';
 import { MemberConnectionsService } from './member-connections.service.js';
@@ -25,11 +34,20 @@ import { MemberConnectionsService } from './member-connections.service.js';
 const USER_OWNER = 'USER';
 /** Members considered per directory search; results are ranked and paged from these. */
 const DIRECTORY_POOL = 500;
+const NO_POINTS: PointsSummary = { points: 0, monthlyPoints: 0, level: 'BRONZE' };
+/** Members and listed contacts considered per Browse search. */
+const BROWSE_POOL = 200;
 
 export interface DirectoryQuery {
   q?: string;
   categoryId?: string;
   cityId?: string;
+  groupId?: string;
+  chapterId?: string;
+  industryId?: string;
+  /** At this level or above. */
+  level?: Level;
+  minPoints?: number;
   page: number;
   pageSize: number;
 }
@@ -48,15 +66,19 @@ export class ProfilesService implements ProfileDirectory {
   ) {}
 
   /**
-   * Resolved on use, not injected: the network module itself depends on this directory.
-   * Null when the network module is not installed.
+   * Contracts of modules that themselves depend on this directory (network, points,
+   * testimonials) are resolved on use, not injected. Null when the module is not installed.
    */
-  private relations(): NetworkRelations | null {
+  private optional<T>(token: symbol): T | null {
     try {
-      return this.moduleRef.get<NetworkRelations>(NETWORK_RELATIONS, { strict: false });
+      return this.moduleRef.get<T>(token, { strict: false });
     } catch {
       return null;
     }
+  }
+
+  private relations(): NetworkRelations | null {
+    return this.optional<NetworkRelations>(NETWORK_RELATIONS);
   }
 
   /** Same reason: MemberConnectionsService uses this directory for names. */
@@ -64,9 +86,14 @@ export class ProfilesService implements ProfileDirectory {
     return this.moduleRef.get(MemberConnectionsService, { strict: false });
   }
 
-  private async stats(userIds: string[]): Promise<Map<string, MemberStats>> {
-    const relations = this.relations();
-    return relations ? relations.memberStats(userIds) : new Map();
+  private async points(userIds: string[]): Promise<Map<string, PointsSummary>> {
+    const reader = this.optional<PointsReader>(POINTS_READER);
+    return reader ? reader.summaries(userIds) : new Map();
+  }
+
+  private async ratings(userIds: string[]): Promise<Map<string, RatingSummary>> {
+    const reader = this.optional<TestimonialsReader>(TESTIMONIALS_READER);
+    return reader ? reader.ratings(userIds) : new Map();
   }
 
   async summaries(userIds: string[]): Promise<Map<string, PersonSummary>> {
@@ -102,18 +129,33 @@ export class ProfilesService implements ProfileDirectory {
       throw new ApiError(HttpStatus.NOT_FOUND, 'PERSON_NOT_FOUND', 'This member was not found');
     }
     const isMe = viewerId === userId;
-    const relations = isMe ? null : this.relations();
-    const [introduced, memberConnection, badges, links, categories, companies, stats] =
-      await Promise.all([
-        relations ? relations.areConnected(viewerId, userId) : false,
-        isMe ? null : this.memberConnections().stateBetween(viewerId, userId),
-        this.masterData.badges([userId]),
-        this.links(userId),
-        this.masterData.categoriesOf([userId]),
-        this.masterData.businessProfiles([userId]),
-        this.stats([userId]),
-      ]);
+    const relations = this.relations();
+    const pointsReader = this.optional<PointsReader>(POINTS_READER);
+    const [
+      introduced,
+      memberConnection,
+      badges,
+      links,
+      categories,
+      companies,
+      stats,
+      points,
+      achievements,
+      ratings,
+    ] = await Promise.all([
+      relations && !isMe ? relations.areConnected(viewerId, userId) : false,
+      isMe ? null : this.memberConnections().stateBetween(viewerId, userId),
+      this.masterData.badges([userId]),
+      this.links(userId),
+      this.masterData.categoriesOf([userId]),
+      this.masterData.businessProfiles([userId]),
+      relations ? relations.memberStats([userId]) : new Map(),
+      this.points([userId]),
+      pointsReader ? pointsReader.achievements(userId) : [],
+      this.ratings([userId]),
+    ]);
     const connected = introduced || memberConnection?.status === 'ACCEPTED';
+    const mine = points.get(userId) ?? NO_POINTS;
     return {
       ...summary,
       bio: profile.bio,
@@ -122,7 +164,10 @@ export class ProfilesService implements ProfileDirectory {
       companies: companies.get(userId) ?? [],
       badges: badges.get(userId) ?? [],
       socialLinks: isMe || connected ? links : links.filter((link) => link.visibility === 'PUBLIC'),
-      stats: stats.get(userId) ?? { ...EMPTY_MEMBER_STATS },
+      stats: { ...EMPTY_MEMBER_STATS, ...stats.get(userId), points: mine.points },
+      level: mine.level,
+      achievements,
+      rating: ratings.get(userId) ?? { count: 0, average: null },
       memberConnection,
       connected,
       isMe,
@@ -130,15 +175,29 @@ export class ProfilesService implements ProfileDirectory {
   }
 
   /**
-   * The member directory: active members by name or company, business category and city,
-   * highest points first. With a category it also says how many members know someone in that
-   * category (a count only; who they know stays private).
+   * The member directory: active members by name or company, business category, city,
+   * business group and chapter, company industry, level and points; highest points first.
+   * With a category it also says how many members know someone in that category (a count
+   * only; who they know stays private).
    */
   async search(viewerId: string, query: DirectoryQuery): Promise<MemberSearchResult> {
     const term = query.q?.trim();
     const pools: string[][] = [];
     if (query.categoryId) {
       pools.push(await this.masterData.membersInCategory(query.categoryId, DIRECTORY_POOL));
+    }
+    // With a group, the city means the group's chapters in that city (group spaces).
+    const groupCity = query.groupId && !query.chapterId ? query.cityId : undefined;
+    if (query.groupId) {
+      pools.push(
+        await this.masterData.verifiedMembersOf(
+          query.groupId,
+          query.chapterId ? { chapterId: query.chapterId } : groupCity ? { cityId: groupCity } : {},
+        ),
+      );
+    }
+    if (query.industryId) {
+      pools.push(await this.masterData.membersInIndustry(query.industryId, DIRECTORY_POOL));
     }
     if (term) {
       const companyIds = (await this.masterData.searchCompanies(term, 10)).map((c) => c.id);
@@ -149,29 +208,124 @@ export class ProfilesService implements ProfileDirectory {
       pools.push([...new Set([...byName, ...byCompany])]);
     }
     if (pools.length === 0) pools.push(await this.users.activeMemberIds(DIRECTORY_POOL));
-    const [first, ...rest] = pools;
-    let ids = (first ?? []).filter((id) => id !== viewerId && rest.every((p) => p.includes(id)));
+    const [first, ...rest] = pools.map((pool) => new Set(pool));
+    let ids = [...(first ?? [])].filter((id) => id !== viewerId && rest.every((p) => p.has(id)));
 
     const profiles = await this.users.profiles(ids);
     ids = ids.filter((id) => {
       const profile = profiles.get(id);
-      return profile?.active && (!query.cityId || profile.cityId === query.cityId);
+      return profile?.active && (!query.cityId || groupCity || profile.cityId === query.cityId);
     });
-    const stats = await this.stats(ids);
+    const points = await this.points(ids);
+    const minLevel = query.level ? LEVELS.indexOf(query.level) : 0;
+    ids = ids.filter((id) => {
+      const p = points.get(id) ?? NO_POINTS;
+      return p.points >= (query.minPoints ?? 0) && LEVELS.indexOf(p.level) >= minLevel;
+    });
     const name = (id: string) => profiles.get(id)?.fullName ?? '';
     ids.sort(
       (a, b) =>
-        (stats.get(b)?.points ?? 0) - (stats.get(a)?.points ?? 0) || name(a).localeCompare(name(b)),
+        (points.get(b)?.points ?? 0) - (points.get(a)?.points ?? 0) ||
+        name(a).localeCompare(name(b)),
     );
     const start = (query.page - 1) * query.pageSize;
     const relations = this.relations();
     return {
-      items: await this.cards(ids.slice(start, start + query.pageSize), stats),
+      items: await this.cards(ids.slice(start, start + query.pageSize), points),
       page: query.page,
       pageSize: query.pageSize,
       total: ids.length,
       connectionsInCategory:
         query.categoryId && relations ? await relations.holdersInCategory(query.categoryId) : null,
+    };
+  }
+
+  /**
+   * The public Browse page: members (name, company, categories) and contacts that members
+   * listed with consent (name, company, category, and the member who knows them). A search
+   * text or a category is required, so the whole directory cannot be listed at once.
+   */
+  async browse(query: {
+    q?: string;
+    categoryId?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<BrowseResult> {
+    const term = query.q?.trim() ?? '';
+    const empty = { items: [], page: query.page, pageSize: query.pageSize, total: 0 };
+    if (term.length < 2 && !query.categoryId) return empty;
+
+    const companyIds =
+      term.length >= 2 ? (await this.masterData.searchCompanies(term, 10)).map((c) => c.id) : [];
+    const pools: Array<Set<string>> = [];
+    if (query.categoryId) {
+      pools.push(new Set(await this.masterData.membersInCategory(query.categoryId, BROWSE_POOL)));
+    }
+    if (term.length >= 2) {
+      const [byName, byCompany] = await Promise.all([
+        this.users.searchMemberIds(term, BROWSE_POOL),
+        this.masterData.membersOfCompanies(companyIds, BROWSE_POOL),
+      ]);
+      pools.push(new Set([...byName, ...byCompany]));
+    }
+    const [first, ...rest] = pools;
+    const candidates = [...(first ?? [])].filter((id) => rest.every((pool) => pool.has(id)));
+    const profiles = await this.users.profiles(candidates);
+    const memberIds = candidates.filter((id) => profiles.get(id)?.active);
+
+    const relations = this.relations();
+    const contacts = relations
+      ? await relations.listedContacts({
+          ...(term.length >= 2 ? { text: term } : {}),
+          companyIds,
+          ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+          limit: BROWSE_POOL,
+        })
+      : [];
+    const [summaries, categories, holders] = await Promise.all([
+      this.summaries([...memberIds, ...contacts.map((c) => c.holderId)]),
+      this.masterData.categoriesOf(memberIds),
+      this.users.profiles(contacts.map((c) => c.holderId)),
+    ]);
+
+    const members: BrowseItem[] = memberIds
+      .flatMap((id) => {
+        const person = summaries.get(id);
+        return person
+          ? [
+              {
+                kind: 'MEMBER' as const,
+                userId: id,
+                name: person.name,
+                companyName: person.companyName,
+                categories: (categories.get(id) ?? []).map((c) => c.name),
+              },
+            ]
+          : [];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const listed: BrowseItem[] = contacts.flatMap((contact) => {
+      const holder = summaries.get(contact.holderId);
+      // Only through members whose account is active.
+      if (!holder || !holders.get(contact.holderId)?.active) return [];
+      return [
+        {
+          kind: 'CONTACT' as const,
+          id: contact.id,
+          name: contact.name,
+          companyName: contact.companyName,
+          category: contact.category,
+          via: { userId: holder.userId, name: holder.name },
+        },
+      ];
+    });
+    const items = [...members, ...listed];
+    const start = (query.page - 1) * query.pageSize;
+    return {
+      items: items.slice(start, start + query.pageSize),
+      page: query.page,
+      pageSize: query.pageSize,
+      total: items.length,
     };
   }
 
@@ -188,19 +342,19 @@ export class ProfilesService implements ProfileDirectory {
     );
     const profiles = await this.users.profiles(ids);
     const active = ids.filter((id) => profiles.get(id)?.active);
-    const stats = await this.stats(active);
+    const points = await this.points(active);
     const local = (id: string) =>
       query.cityId && profiles.get(id)?.cityId === query.cityId ? 1 : 0;
     active.sort(
       (a, b) =>
         local(b) - local(a) ||
-        (stats.get(b)?.points ?? 0) - (stats.get(a)?.points ?? 0) ||
+        (points.get(b)?.points ?? 0) - (points.get(a)?.points ?? 0) ||
         a.localeCompare(b),
     );
-    return this.cards(active.slice(0, query.limit), stats);
+    return this.cards(active.slice(0, query.limit), points);
   }
 
-  private async cards(ids: string[], stats: Map<string, MemberStats>): Promise<MemberCard[]> {
+  private async cards(ids: string[], points: Map<string, PointsSummary>): Promise<MemberCard[]> {
     const [summaries, categories, badges] = await Promise.all([
       this.summaries(ids),
       this.masterData.categoriesOf(ids),
@@ -209,12 +363,14 @@ export class ProfilesService implements ProfileDirectory {
     return ids.flatMap((id) => {
       const summary = summaries.get(id);
       if (!summary) return [];
+      const p = points.get(id) ?? NO_POINTS;
       return [
         {
           ...summary,
           categories: categories.get(id) ?? [],
           badges: (badges.get(id) ?? []).filter((badge) => badge.verified),
-          points: stats.get(id)?.points ?? 0,
+          points: p.points,
+          level: p.level,
         },
       ];
     });

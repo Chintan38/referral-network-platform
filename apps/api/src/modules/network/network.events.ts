@@ -24,6 +24,17 @@ declare module '@rnp/plugin-sdk' {
       outcome: Outcome;
       dealValue: number | null;
     };
+    /** Both sides recorded their outcome; the introduction is closed. */
+    'intro.confirmed': {
+      introductionId: string;
+      askId: string;
+      askerId: string;
+      holderId: string;
+      askerOutcome: Outcome;
+      holderOutcome: Outcome;
+      /** The asker's deal value, or the holder's when the asker gave none. */
+      dealValue: number | null;
+    };
   }
 }
 

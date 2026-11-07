@@ -62,13 +62,15 @@ model City {
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  companies   Company[]
-  groupCities GroupCity[]
+  companies          Company[]
+  groupCities        GroupCity[]
   // Back-relation for the core profiles table.
-  profiles    Profile[]
+  profiles           Profile[]
   // Back-relations for the network module.
-  connections Connection[]
-  asks        Ask[]
+  connections        Connection[]
+  asks               Ask[]
+  // Back-relation for the groups module.
+  groupAnnouncements GroupAnnouncement[]
 
   @@unique([name, state, country])
   @@map("cities")
@@ -137,8 +139,10 @@ model BusinessGroup {
   updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  cities      GroupCity[]
-  memberships Membership[]
+  cities        GroupCity[]
+  memberships   Membership[]
+  // Back-relation for the groups module.
+  announcements GroupAnnouncement[]
 
   @@map("business_groups")
 }
@@ -168,8 +172,10 @@ model GroupChapter {
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  groupCity   GroupCity    @relation(fields: [groupCityId], references: [id], onDelete: Cascade)
-  memberships Membership[]
+  groupCity     GroupCity           @relation(fields: [groupCityId], references: [id], onDelete: Cascade)
+  memberships   Membership[]
+  // Back-relation for the groups module.
+  announcements GroupAnnouncement[]
 
   @@unique([groupCityId, name])
   @@map("group_chapters")

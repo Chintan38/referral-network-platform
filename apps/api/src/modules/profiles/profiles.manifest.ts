@@ -5,7 +5,7 @@ export const PROFILES_MODULE_KEY = 'profiles';
 export const profilesManifest = defineModule({
   key: PROFILES_MODULE_KEY,
   name: 'Profiles',
-  version: '0.2.0',
+  version: '0.3.0',
   description:
     'Person profiles as other members see them: photo, companies with logos, categories, group badges, points and referral totals, social links with public or after-connect visibility, the member directory and member-to-member connection requests.',
   kind: 'module',
@@ -22,7 +22,15 @@ export const profilesManifest = defineModule({
     {
       method: 'GET',
       path: '/people',
-      description: 'Find members (?q=&categoryId=&cityId=), highest points first',
+      description:
+        'Find members (?q=&categoryId=&cityId=&groupId=&chapterId=&industryId=&level=&minPoints=), highest points first',
+    },
+    {
+      method: 'GET',
+      path: '/public/browse',
+      public: true,
+      description:
+        'Browse people (?q=&categoryId=): members, and contacts members listed with consent; name, company and category only',
     },
     {
       method: 'GET',

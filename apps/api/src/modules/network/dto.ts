@@ -136,6 +136,19 @@ export class CreateConnectionDto {
   @IsOptional()
   @IsBoolean()
   contactConsent?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'List this person on the public Browse page (name, company, category); needs listingConsent',
+  })
+  @IsOptional()
+  @IsBoolean()
+  listInBrowse?: boolean;
+
+  @ApiPropertyOptional({ description: 'The person agreed to be listed publicly in Browse' })
+  @IsOptional()
+  @IsBoolean()
+  listingConsent?: boolean;
 }
 
 export class UpdateConnectionDto {
@@ -242,6 +255,19 @@ export class UpdateConnectionDto {
   @IsOptional()
   @IsBoolean()
   contactConsent?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'List this person on the public Browse page (name, company, category); needs listingConsent',
+  })
+  @IsOptional()
+  @IsBoolean()
+  listInBrowse?: boolean;
+
+  @ApiPropertyOptional({ description: 'The person agreed to be listed publicly in Browse' })
+  @IsOptional()
+  @IsBoolean()
+  listingConsent?: boolean;
 }
 
 export class ConnectionListQueryDto extends PageQueryDto {
@@ -352,6 +378,11 @@ export class PublicAskSearchDto extends PageQueryDto {
   @IsOptional()
   @IsUUID()
   cityId?: string;
+
+  @ApiPropertyOptional({ description: 'Only asks by verified members of this business group' })
+  @IsOptional()
+  @IsUUID()
+  groupId?: string;
 }
 
 export class MatchListQueryDto {
@@ -447,19 +478,11 @@ export class ClaimMagicAskDto {
   purpose?: string;
 }
 
-export class LeaderboardQueryDto {
-  @ApiPropertyOptional({ enum: ['all', 'month'], default: 'all' })
-  @IsOptional()
-  @IsIn(['all', 'month'])
-  period?: 'all' | 'month';
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
-  cityId?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
-  groupId?: string;
+export class BrowseRequestDto {
+  @ApiProperty({ example: 'We supply medical shelving and would like to meet the owner.' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(1000)
+  purpose!: string;
 }

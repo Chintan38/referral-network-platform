@@ -413,10 +413,14 @@ describe('Members: photos, logos, groups, categories, connections and points', (
   });
 
   it('shows points and business given and received on every profile', async () => {
-    const giver = await ctx.http.get(`/v1/people/${bhavin.userId}`).set(as(chirag)).expect(200);
-    // 10 for the introduction, 25 for the closed business, 1 per shared connection (3).
+    // Accepted (5) + introduction confirmed by both (10) + business closed by both (50).
+    // Points are awarded by event handlers, so wait for them.
+    const giver = await waitFor(async () => {
+      const res = await ctx.http.get(`/v1/people/${bhavin.userId}`).set(as(chirag)).expect(200);
+      return res.body.stats.points === 65 ? res : null;
+    }, 'points for the closed business');
     expect(giver.body.stats).toEqual({
-      points: 38,
+      points: 65,
       referralsGiven: 1,
       referralsReceived: 0,
       businessGiven: 150000,
@@ -424,6 +428,8 @@ describe('Members: photos, logos, groups, categories, connections and points', (
       businessReceived: 0,
       businessReceivedCount: 0,
     });
+    expect(giver.body.level).toBe('BRONZE');
+    expect(giver.body.achievements).toEqual(['FIRST_INTRO', 'DEAL_MAKER']);
     const receiver = await ctx.http.get(`/v1/people/${asha.userId}`).set(as(chirag)).expect(200);
     expect(receiver.body.stats).toMatchObject({
       points: 0,
@@ -434,8 +440,8 @@ describe('Members: photos, logos, groups, categories, connections and points', (
     const top = await ctx.http.get('/v1/public/leaderboard').expect(200);
     expect(top.body.items[0]).toMatchObject({
       person: { userId: bhavin.userId },
-      points: 38,
-      introductions: 1,
+      points: 65,
+      level: 'BRONZE',
     });
   });
 

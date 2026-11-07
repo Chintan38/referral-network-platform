@@ -2,6 +2,7 @@
 
 import type { CityItem, LookupItem, SeniorityLevelItem } from './master-data.js';
 import type { PersonSummary } from './people.js';
+import type { Level } from './points.js';
 
 /** MATCHING: used to answer asks. PRIVATE: kept for the owner only, never matched. */
 export const CONNECTION_VISIBILITIES = ['MATCHING', 'PRIVATE'] as const;
@@ -71,6 +72,8 @@ export interface ConnectionView extends TargetView {
   visibility: ConnectionVisibility;
   hasContactName: boolean;
   hasContactPhone: boolean;
+  /** Listed on the public Browse page with name, company and category (owner opt-in). */
+  listedInBrowse: boolean;
   consentRecordedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -196,18 +199,44 @@ export interface LeaderboardEntry {
   rank: number;
   person: PersonSummary;
   points: number;
-  introductions: number;
+  level: Level;
 }
 
 /**
- * Points members earn for sharing referrals. The platform is free; points are the reward.
- * Defaults; admins can change them in the network settings.
+ * Item of GET /v1/public/browse. Only name, company and business category are shown. A contact
+ * is a member's connection that its owner chose to list, with the contact's consent; `via` is
+ * that member, through whom visitors can ask for an introduction.
  */
-export const DEFAULT_POINTS = {
-  /** A member accepted a request and made an introduction. */
-  perReferral: 10,
-  /** Business was closed through an introduction the member made. */
-  perBusinessClosed: 25,
-  /** A connection added that can answer asks. */
-  perConnection: 1,
-} as const;
+export type BrowseItem =
+  | {
+      kind: 'MEMBER';
+      userId: string;
+      name: string;
+      companyName: string | null;
+      categories: string[];
+    }
+  | {
+      kind: 'CONTACT';
+      id: string;
+      name: string;
+      companyName: string;
+      category: string | null;
+      via: { userId: string; name: string };
+    };
+
+/** GET /v1/public/browse */
+export interface BrowseResult {
+  items: BrowseItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+/** GET /v1/browse/contacts/:id: a listed contact, for signed-in members. */
+export interface ListedContactView {
+  id: string;
+  name: string;
+  companyName: string;
+  category: string | null;
+  via: PersonSummary;
+}

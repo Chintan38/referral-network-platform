@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { LevelBadge } from './points-bits';
 import { initials, urgencyText, urgencyTone } from '@/lib/network';
 import { errorMessage } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
@@ -285,6 +286,7 @@ export function MemberCardView({ member, action }: { member: MemberCard; action?
           </p>
         ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5">
+          <LevelBadge level={member.level} />
           <Badge tone="brand">{member.points} points</Badge>
           {member.categories.map((c) => (
             <Badge key={c.id}>{c.name}</Badge>

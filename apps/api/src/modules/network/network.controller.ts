@@ -21,15 +21,16 @@ import {
   type RequestMeta,
 } from '../../core/index.js';
 import { AsksService } from './asks.service.js';
+import { BrowseService } from './browse.service.js';
 import { ConnectionsService } from './connections.service.js';
 import {
   AskListQueryDto,
+  BrowseRequestDto,
   ClaimMagicAskDto,
   ConnectionListQueryDto,
   CreateAskDto,
   CreateConnectionDto,
   DeclineMatchDto,
-  LeaderboardQueryDto,
   MagicAskDto,
   MatchListQueryDto,
   MessagesQueryDto,
@@ -39,7 +40,6 @@ import {
   UpdateConnectionDto,
 } from './dto.js';
 import { IntroductionsService } from './introductions.service.js';
-import { LeaderboardService } from './leaderboard.service.js';
 import { MagicAskService } from './magic-ask.service.js';
 import { NETWORK_MODULE_KEY } from './network.manifest.js';
 
@@ -53,6 +53,28 @@ export class NetworkSummaryController {
   @Get('summary')
   summary(@CurrentUser() user: AuthUser) {
     return this.asks.summary(user.userId);
+  }
+}
+
+@ApiTags('network: browse')
+@ApiBearerAuth()
+@ModuleScope(NETWORK_MODULE_KEY)
+@Controller('browse')
+export class BrowseController {
+  constructor(private readonly browse: BrowseService) {}
+
+  @Get('contacts/:id')
+  contact(@Param('id', ParseUUIDPipe) id: string) {
+    return this.browse.contact(id);
+  }
+
+  @Post('contacts/:id/request')
+  request(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: BrowseRequestDto,
+  ) {
+    return this.browse.requestIntroduction(user.userId, id, body.purpose);
   }
 }
 
@@ -212,7 +234,6 @@ export class PublicNetworkController {
   constructor(
     private readonly asks: AsksService,
     private readonly magicAsk: MagicAskService,
-    private readonly leaderboard: LeaderboardService,
   ) {}
 
   @Public()
@@ -230,12 +251,6 @@ export class PublicNetworkController {
     @ReqMeta() meta: RequestMeta,
   ) {
     return this.magicAsk.search(body, user?.userId ?? null, meta.ip ?? null);
-  }
-
-  @Public()
-  @Get('leaderboard')
-  async top(@Query() query: LeaderboardQueryDto) {
-    return { items: await this.leaderboard.top(query) };
   }
 }
 

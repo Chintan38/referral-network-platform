@@ -40,6 +40,8 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'Introduction',
   'Message',
   'GuestQuery',
+  'Testimonial',
+  'GroupAnnouncement',
 ]);
 
 const READ_OPERATIONS = new Set([

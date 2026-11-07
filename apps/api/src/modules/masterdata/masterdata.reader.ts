@@ -7,7 +7,12 @@ import {
   type MasterLookups,
   type PersonCompany,
 } from '@rnp/shared';
-import type { CompanyRef, MasterDataReader } from '../../contracts/index.js';
+import type {
+  CompanyRef,
+  GroupOverview,
+  MasterDataReader,
+  MembershipRef,
+} from '../../contracts/index.js';
 import { PRISMA, type Db } from '../../core/index.js';
 import { MasterDataService } from './masterdata.service.js';
 
@@ -233,10 +238,69 @@ export class MasterDataReaderService implements MasterDataReader {
     return result;
   }
 
-  async verifiedMembersOf(groupId: string): Promise<string[]> {
+  async verifiedMembersOf(
+    groupId: string,
+    scope: { cityId?: string; chapterId?: string } = {},
+  ): Promise<string[]> {
     const rows = await this.db.membership.findMany({
-      where: { groupId, status: 'VERIFIED' },
+      where: {
+        groupId,
+        status: 'VERIFIED',
+        ...(scope.chapterId ? { chapterId: scope.chapterId } : {}),
+        ...(scope.cityId ? { chapter: { groupCity: { cityId: scope.cityId } } } : {}),
+      },
       distinct: ['userId'],
+      select: { userId: true },
+    });
+    return rows.map((row) => row.userId);
+  }
+
+  async groupOverview(groupId: string): Promise<GroupOverview | null> {
+    const group = (await this.masterData.groups()).find((g) => g.id === groupId);
+    if (!group) return null;
+    const [byChapter, members] = await Promise.all([
+      this.db.membership.groupBy({
+        by: ['chapterId'],
+        where: { groupId, status: 'VERIFIED', chapterId: { not: null } },
+        _count: { _all: true },
+      }),
+      this.db.membership.findMany({
+        where: { groupId, status: 'VERIFIED' },
+        distinct: ['userId'],
+        select: { userId: true },
+      }),
+    ]);
+    return {
+      group,
+      verifiedMembers: members.length,
+      chapterMembers: new Map(byChapter.map((row) => [row.chapterId!, row._count._all])),
+    };
+  }
+
+  async membershipsOf(userId: string): Promise<MembershipRef[]> {
+    const rows = await this.db.membership.findMany({
+      where: { userId },
+      select: {
+        groupId: true,
+        chapterId: true,
+        status: true,
+        chapter: { select: { name: true, groupCity: { select: { cityId: true } } } },
+      },
+    });
+    return rows.map((row) => ({
+      groupId: row.groupId,
+      chapterId: row.chapterId,
+      cityId: row.chapter?.groupCity.cityId ?? null,
+      chapterName: row.chapter?.name ?? null,
+      status: row.status,
+    }));
+  }
+
+  async membersInIndustry(industryId: string, limit: number): Promise<string[]> {
+    const rows = await this.db.userCompany.findMany({
+      where: { company: { industryId } },
+      distinct: ['userId'],
+      take: limit,
       select: { userId: true },
     });
     return rows.map((row) => row.userId);

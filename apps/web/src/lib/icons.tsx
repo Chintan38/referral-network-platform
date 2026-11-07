@@ -18,8 +18,11 @@ import {
   Shield,
   ShieldCheck,
   Smile,
+  Star,
+  Trophy,
   User,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -43,8 +46,11 @@ const ICONS: Record<string, LucideIcon> = {
   shield: Shield,
   'shield-check': ShieldCheck,
   smile: Smile,
+  star: Star,
+  trophy: Trophy,
   user: User,
   users: Users,
+  'users-round': UsersRound,
 };
 
 export function iconFor(name: string | undefined): LucideIcon {

@@ -31,6 +31,10 @@ export interface ConnectionInput {
   contactName?: string | null;
   contactPhone?: string | null;
   contactConsent?: boolean;
+  /** List the contact on the public Browse page (name, company, category). */
+  listInBrowse?: boolean;
+  /** Required with listInBrowse: the contact agreed to be listed publicly. */
+  listingConsent?: boolean;
 }
 
 export interface ConnectionListQuery extends PageQueryDto {
@@ -56,6 +60,7 @@ const connectionSelect = {
   contactNameEnc: true,
   contactPhoneEnc: true,
   consentRecordedAt: true,
+  listedAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -77,6 +82,7 @@ type ConnectionRow = {
   contactNameEnc: string | null;
   contactPhoneEnc: string | null;
   consentRecordedAt: Date | null;
+  listedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -164,6 +170,13 @@ export class ConnectionsService {
     });
     const hasContact = Boolean(input.contactName || input.contactPhone);
     if (hasContact && input.contactConsent !== true) throw this.consentRequired();
+    const listing = input.listInBrowse
+      ? this.listing(
+          input.contactName ?? null,
+          input.visibility ?? 'MATCHING',
+          input.listingConsent,
+        )
+      : { listedAt: null, publicName: null };
     const id = randomUUID();
     await this.db.$transaction(async (tx) => {
       await tx.connection.create({
@@ -185,6 +198,7 @@ export class ConnectionsService {
             ? this.crypto.encrypt(input.contactPhone, contactContext(id, 'phone'))
             : null,
           consentRecordedAt: hasContact ? new Date() : null,
+          ...listing,
         },
       });
       await this.events.publish(
@@ -225,6 +239,20 @@ export class ConnectionsService {
           ? null
           : this.crypto.encrypt(input.contactPhone, contactContext(id, 'phone'));
 
+    // Browse listing follows the name and visibility: it ends when either goes away.
+    const name =
+      input.contactName === undefined ? this.decryptName(row) : (input.contactName ?? null);
+    const visibility = input.visibility ?? row.visibility;
+    const unlisted = { listedAt: null, publicName: null };
+    const listing =
+      input.listInBrowse === false
+        ? unlisted
+        : input.listInBrowse === true && !row.listedAt
+          ? this.listing(name, visibility, input.listingConsent) // a new opt-in: full checks
+          : row.listedAt && name && visibility !== 'PRIVATE'
+            ? { listedAt: row.listedAt, publicName: name }
+            : unlisted;
+
     await this.db.connection.update({
       where: { id },
       data: {
@@ -242,6 +270,7 @@ export class ConnectionsService {
         contactPhoneEnc: phoneEnc,
         consentRecordedAt:
           nameEnc || phoneEnc ? (addsContact ? new Date() : row.consentRecordedAt) : null,
+        ...listing,
       },
     });
     if (input.visibility === 'PRIVATE') await this.withdrawPendingMatches(id);
@@ -262,6 +291,8 @@ export class ConnectionsService {
         designation: null,
         address: null,
         branch: null,
+        listedAt: null,
+        publicName: null,
       },
     });
     await this.withdrawPendingMatches(id);
@@ -316,6 +347,39 @@ export class ConnectionsService {
     return { ...ids, companyId: company.id };
   }
 
+  /**
+   * Checks a request to list a contact on Browse: it needs the contact's name, must be used
+   * for matching (introductions go through it) and needs the contact's consent.
+   */
+  private listing(
+    name: string | null,
+    visibility: ConnectionVisibility,
+    consent: boolean | undefined,
+  ): { listedAt: Date; publicName: string } {
+    if (!name) {
+      throw new ApiError(
+        HttpStatus.BAD_REQUEST,
+        'LISTING_NAME_REQUIRED',
+        "Add the person's name to list them in Browse",
+      );
+    }
+    if (visibility === 'PRIVATE') {
+      throw new ApiError(
+        HttpStatus.BAD_REQUEST,
+        'LISTING_NEEDS_MATCHING',
+        'Turn on "Use this connection to answer asks" to list it in Browse',
+      );
+    }
+    if (consent !== true) {
+      throw new ApiError(
+        HttpStatus.BAD_REQUEST,
+        'LISTING_CONSENT_REQUIRED',
+        'Confirm that this person agreed to be listed publicly in Browse',
+      );
+    }
+    return { listedAt: new Date(), publicName: name };
+  }
+
   private consentRequired(): ApiError {
     return new ApiError(
       HttpStatus.BAD_REQUEST,
@@ -341,6 +405,7 @@ export class ConnectionsService {
       visibility: row.visibility,
       hasContactName: row.contactNameEnc !== null,
       hasContactPhone: row.contactPhoneEnc !== null,
+      listedInBrowse: row.listedAt !== null,
       consentRecordedAt: row.consentRecordedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),

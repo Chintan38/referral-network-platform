@@ -1,0 +1,26 @@
+// Group spaces: announcements for a business group, one of its cities or one chapter.
+// Owned by the `groups` module. Groups, cities, chapters and memberships are master data.
+
+/// An announcement for the whole group (city and chapter empty), a city or a chapter.
+/// Verified members of that part of the group (and admins) can read it.
+model GroupAnnouncement {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId   String    @map("group_id") @db.Uuid
+  cityId    String?   @map("city_id") @db.Uuid
+  chapterId String?   @map("chapter_id") @db.Uuid
+  title     String
+  body      String
+  pinned    Boolean   @default(false)
+  authorId  String    @map("author_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  group   BusinessGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  city    City?         @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  chapter GroupChapter? @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  author  User          @relation("GroupAnnouncementAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, createdAt])
+  @@map("group_announcements")
+}

@@ -167,6 +167,9 @@ export default function ConnectionsPage() {
                   ) : (
                     <Badge tone="brand">Used for matching</Badge>
                   )}
+                  {connection.listedInBrowse ? (
+                    <Badge tone="success">Listed in Browse</Badge>
+                  ) : null}
                   {connection.hasContactPhone ? (
                     <Badge tone="neutral">
                       <Lock className="mr-1 size-3" aria-hidden="true" /> Phone stored

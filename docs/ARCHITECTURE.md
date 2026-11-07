@@ -35,11 +35,13 @@ Rules, enforced by tests:
 When a module needs data owned by another module it injects a contract token from
 `apps/api/src/contracts` instead of importing code or reading tables:
 
-| Token               | Provided by  | Used for                                                       |
-| ------------------- | ------------ | -------------------------------------------------------------- |
-| `MASTER_DATA`       | `masterdata` | Lookups, fuzzy company search, merged-company families, badges |
-| `PROFILE_DIRECTORY` | `profiles`   | Names, designations, companies and cities of members           |
-| `NETWORK_RELATIONS` | `network`    | Whether two members were introduced (after-connect links)      |
+| Token                 | Provided by    | Used for                                                           |
+| --------------------- | -------------- | ------------------------------------------------------------------ |
+| `MASTER_DATA`         | `masterdata`   | Lookups, fuzzy company search, merged-company families, badges     |
+| `PROFILE_DIRECTORY`   | `profiles`     | Names, designations, companies and cities of members               |
+| `NETWORK_RELATIONS`   | `network`      | Introductions between members, referral totals, introduction facts |
+| `POINTS_READER`       | `points`       | Points, monthly points, level and achievements of members          |
+| `TESTIMONIALS_READER` | `testimonials` | Average rating and count of approved testimonials                  |
 
 DPDP data rights go through the core `PersonalDataRegistry`: each module registers an `export` and
 an `erase` function for its own tables. `GET /v1/me/data-export` collects every module's export;

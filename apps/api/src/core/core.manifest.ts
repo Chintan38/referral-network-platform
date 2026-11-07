@@ -564,6 +564,7 @@ export const coreManifest = defineModule({
       'module.toggled',
       'settings.changed',
       'user.erased',
+      'user.profile_updated',
     ],
     handles: ['user.registered', 'user.status_changed'],
   },

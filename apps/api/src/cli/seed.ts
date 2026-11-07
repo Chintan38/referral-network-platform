@@ -8,6 +8,7 @@ import { SettingsService } from '../core/settings/settings.service.js';
 import { RolesService, SUPER_ADMIN_ROLE } from '../core/users/roles.service.js';
 import { UsersService } from '../core/users/users.service.js';
 import { MasterDataService } from '../modules/masterdata/masterdata.service.js';
+import { PointsHandlers } from '../modules/points/points.handlers.js';
 
 /**
  * Idempotent first-boot seed:
@@ -17,6 +18,7 @@ import { MasterDataService } from '../modules/masterdata/masterdata.service.js';
  *  3. Creates SEED_SUPER_ADMIN_EMAIL (if missing) and grants it SUPER_ADMIN.
  *  4. Adds default master data (industries, departments, seniority levels, cities, business
  *     groups) and starter companies with their common spellings, when they do not exist yet.
+ *  5. Adds points ledger entries that past introductions should have earned.
  *
  * Run: pnpm db:seed   (or in Docker: node dist/cli/seed.js)
  */
@@ -97,6 +99,8 @@ try {
       .map(([list, count]) => `${list} ${count}`)
       .join(', ')}`,
   );
+
+  logger.log(`Points ledger entries added: ${await app.get(PointsHandlers).rebuild()}`);
 } finally {
   await app.close();
 }

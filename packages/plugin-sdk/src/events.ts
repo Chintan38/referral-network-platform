@@ -31,6 +31,8 @@ export interface EventMap {
   'settings.changed': { keys: string[] };
   /** Personal data of the user was erased on request (DPDP). Modules erase their own data. */
   'user.erased': { userId: string };
+  /** Profile details or the profile photo changed. */
+  'user.profile_updated': { userId: string };
 }
 
 export type EventName = keyof EventMap;

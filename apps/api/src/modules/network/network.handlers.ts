@@ -181,6 +181,8 @@ export class NetworkHandlers {
           designation: null,
           address: null,
           branch: null,
+          listedAt: null,
+          publicName: null,
         },
       }),
       this.db.askMatch.updateMany({

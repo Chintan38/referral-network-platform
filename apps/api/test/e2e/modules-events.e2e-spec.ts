@@ -26,10 +26,13 @@ describe('Module registry and event bus', () => {
       ['auth', true],
       ['core', true],
       ['demo', true],
+      ['groups', true],
       ['hello-world', true],
       ['masterdata', true],
       ['network', true],
+      ['points', true],
       ['profiles', true],
+      ['testimonials', true],
     ]);
     const demoPermission = await ctx.db.rolePermission.findMany({
       where: { permission: { key: 'demo.use' } },
@@ -43,13 +46,19 @@ describe('Module registry and event bus', () => {
   it('delivers events to module handlers through the outbox', async () => {
     const handlers = ctx.app.get(DemoHandlers);
     await waitFor(() => handlers.seen.includes('member@example.com'), 'demo handler call');
-    const consumption = await ctx.db.eventConsumption.findFirst({
-      where: {
-        consumer: 'demo.record-registration',
-        event: { payload: { path: ['email'], equals: 'member@example.com' } },
-      },
-    });
-    expect(consumption?.status).toBe('SUCCEEDED');
+    // The delivery is marked SUCCEEDED just after the handler returns.
+    const consumption = await waitFor(
+      () =>
+        ctx.db.eventConsumption.findFirst({
+          where: {
+            consumer: 'demo.record-registration',
+            status: 'SUCCEEDED',
+            event: { payload: { path: ['email'], equals: 'member@example.com' } },
+          },
+        }),
+      'successful delivery',
+    );
+    expect(consumption.status).toBe('SUCCEEDED');
   });
 
   it('shows module UI extensions only to users with the permission', async () => {
@@ -62,7 +71,11 @@ describe('Module registry and event bus', () => {
       'network.chats',
       'network.explore',
       'demo.menu',
+      'network.browse',
+      'points.my-points',
+      'testimonials.mine',
       'profiles.directory',
+      'groups.spaces',
       'profiles.member-connections',
       'profiles.my-profile',
       'hello-world.menu',
@@ -226,10 +239,13 @@ describe('Module registry and event bus', () => {
     expect(core.dependents.sort()).toEqual([
       'auth',
       'demo',
+      'groups',
       'hello-world',
       'masterdata',
       'network',
+      'points',
       'profiles',
+      'testimonials',
     ]);
     await ctx.http.get('/v1/admin/modules').set(as(member)).expect(403);
   });

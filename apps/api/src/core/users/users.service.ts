@@ -279,6 +279,12 @@ export class UsersService {
       }
       throw error;
     }
+    await this.events.publish(
+      null,
+      'user.profile_updated',
+      { userId },
+      { actorUserId: userId, aggregateType: 'user', aggregateId: userId },
+    );
     return this.getMe(userId);
   }
 
@@ -296,6 +302,12 @@ export class UsersService {
       create: { userId, photoFileId },
       update: { photoFileId },
     });
+    await this.events.publish(
+      null,
+      'user.profile_updated',
+      { userId },
+      { actorUserId: userId, aggregateType: 'user', aggregateId: userId },
+    );
     return previous?.photoFileId ?? null;
   }
 
@@ -309,6 +321,16 @@ export class UsersService {
         fullName: { contains: text, mode: 'insensitive' },
         user: { status: 'ACTIVE', deletedAt: null },
       },
+      take: limit,
+      select: { userId: true },
+    });
+    return rows.map((row) => row.userId);
+  }
+
+  /** Ids of active members who live in the city (for ranks within a city). */
+  async activeMemberIdsInCity(cityId: string, limit: number): Promise<string[]> {
+    const rows = await this.db.profile.findMany({
+      where: { cityId, user: { status: 'ACTIVE', deletedAt: null } },
       take: limit,
       select: { userId: true },
     });

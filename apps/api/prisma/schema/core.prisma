@@ -40,8 +40,8 @@ model User {
   deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
   profile                   Profile?
-  userRoles                 UserRole[]         @relation("UserRoleUser")
-  grantedUserRoles          UserRole[]         @relation("UserRoleGrantedBy")
+  userRoles                 UserRole[]          @relation("UserRoleUser")
+  grantedUserRoles          UserRole[]          @relation("UserRoleGrantedBy")
   updatedSettings           Setting[]
   auditLogs                 AuditLog[]
   notifications             Notification[]
@@ -49,21 +49,28 @@ model User {
   // Back-relation for the auth module.
   sessions                  Session[]
   // Back-relations for the masterdata module.
-  memberships               Membership[]       @relation("MembershipUser")
-  verifiedMemberships       Membership[]       @relation("MembershipVerifiedBy")
+  memberships               Membership[]        @relation("MembershipUser")
+  verifiedMemberships       Membership[]        @relation("MembershipVerifiedBy")
   userCompanies             UserCompany[]
   userCategories            UserCategory[]
   // Back-relations for the profiles module.
-  sentMemberConnections     MemberConnection[] @relation("MemberConnectionRequester")
-  receivedMemberConnections MemberConnection[] @relation("MemberConnectionAddressee")
+  sentMemberConnections     MemberConnection[]  @relation("MemberConnectionRequester")
+  receivedMemberConnections MemberConnection[]  @relation("MemberConnectionAddressee")
   // Back-relations for the network module.
-  connections               Connection[]       @relation("ConnectionOwner")
-  asks                      Ask[]              @relation("AskAsker")
-  askMatches                AskMatch[]         @relation("AskMatchHolder")
-  introductionsAsked        Introduction[]     @relation("IntroductionAsker")
-  introductionsHeld         Introduction[]     @relation("IntroductionHolder")
-  messages                  Message[]          @relation("MessageSender")
-  claimedGuestQueries       GuestQuery[]       @relation("GuestQueryClaimedBy")
+  connections               Connection[]        @relation("ConnectionOwner")
+  asks                      Ask[]               @relation("AskAsker")
+  askMatches                AskMatch[]          @relation("AskMatchHolder")
+  introductionsAsked        Introduction[]      @relation("IntroductionAsker")
+  introductionsHeld         Introduction[]      @relation("IntroductionHolder")
+  messages                  Message[]           @relation("MessageSender")
+  claimedGuestQueries       GuestQuery[]        @relation("GuestQueryClaimedBy")
+  // Back-relation for the points module.
+  pointsEntries             PointsEntry[]       @relation("PointsEntryUser")
+  // Back-relations for the testimonials module.
+  testimonialsWritten       Testimonial[]       @relation("TestimonialAuthor")
+  testimonialsReceived      Testimonial[]       @relation("TestimonialSubject")
+  // Back-relation for the groups module.
+  groupAnnouncements        GroupAnnouncement[] @relation("GroupAnnouncementAuthor")
 
   @@index([status])
   @@map("users")

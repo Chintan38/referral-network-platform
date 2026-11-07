@@ -9,10 +9,15 @@ leaderboard, DPDP export and erase) and Phase 3 (member frontend) are implemente
 member requests: profile photos and company and group logos on S3, chapter select-or-add, admin
 verification of group memberships with group logos on verified badges, business categories on
 profiles, connections and asks with member suggestions, the member directory, member-to-member
-connection requests, urgency 1 to 5 (budget removed), and computed points with business given and
-received on every profile. Not yet built from the rows below: company profile details (services,
-GST), the Phase 4 points ledger (points are computed from introductions and connections for now)
-and optional AI parsing in the Magic Ask box.
+connection requests, urgency 1 to 5 (budget removed) and business given and received on every
+profile. Phase 4 is implemented: the append-only points ledger with configurable rules and
+anti-cheat (both sides confirm, per-pair monthly cap, admin reversal), levels Bronze to Platinum,
+achievement badges, leaderboards by period, city and group, testimonials with holder approval and
+home-page featuring, group spaces (announcements, member directory, asks feed, leaderboard) and
+directory filters (group, chapter, industry, level, points). Not yet built from the rows below:
+company profile details (services, GST), spam reports that apply the penalty automatically (Phase
+5 moderation; admins apply it by hand for now), group chat, joining a group by invite, and
+optional AI parsing in the Magic Ask box.
 
 | Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

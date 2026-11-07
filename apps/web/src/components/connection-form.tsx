@@ -52,13 +52,19 @@ export function ConnectionForm({
   const [contactPhone, setContactPhone] = useState('');
   const [removePhone, setRemovePhone] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [listed, setListed] = useState(existing?.listedInBrowse ?? false);
+  const [listingConsent, setListingConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const name = contactName.trim();
   const nameChanged = name !== (existing?.contactName ?? '');
   const addsContact = (nameChanged && name !== '') || contactPhone.trim() !== '';
-  const ready = company && (!addsContact || consent);
+  // A new listing (or one that would start again) needs the person's consent.
+  const newListing = listed && !existing?.listedInBrowse;
+  const canList = name !== '' && matching;
+  const ready =
+    company && (!addsContact || consent) && (!newListing || (canList && listingConsent));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -86,6 +92,8 @@ export function ConnectionForm({
     if (contactPhone.trim()) body.contactPhone = contactPhone.trim();
     else if (existing && removePhone) body.contactPhone = null;
     if (addsContact) body.contactConsent = true;
+    if (listed !== (existing?.listedInBrowse ?? false)) body.listInBrowse = listed;
+    if (newListing) body.listingConsent = true;
     try {
       const saved = existing
         ? await api.patch<ConnectionView>(`/v1/connections/${existing.id}`, body)
@@ -298,6 +306,43 @@ export function ConnectionForm({
           This person agreed to me storing their name and phone number here.
         </label>
       ) : null}
+
+      <fieldset className="space-y-3 rounded-[var(--radius-panel)] border border-line bg-surface p-4">
+        <legend className="px-1 font-semibold">Browse listing (optional)</legend>
+        <p className="text-sm text-muted">
+          Listed people appear on the public Browse page with their name, company and category, and
+          visitors can ask you to introduce them. Their phone, notes and other details stay private.
+          You always decide whether to make an introduction.
+        </p>
+        <label className="flex items-start gap-2 text-[15px]">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={listed}
+            disabled={!canList && !listed}
+            onChange={(event) => setListed(event.target.checked)}
+          />
+          List {name || 'this person'} in Browse
+        </label>
+        {!canList ? (
+          <p className="text-sm text-muted">
+            Add the person&apos;s name and keep &quot;Use this connection to answer asks&quot; on to
+            list them.
+          </p>
+        ) : null}
+        {newListing ? (
+          <label className="flex items-start gap-2 text-[15px]">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={listingConsent}
+              onChange={(event) => setListingConsent(event.target.checked)}
+            />
+            {name || 'This person'} agreed to be listed publicly with their name, company and
+            category.
+          </label>
+        ) : null}
+      </fieldset>
 
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <Button type="submit" size="lg" disabled={!ready || busy}>

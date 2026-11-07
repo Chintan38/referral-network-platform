@@ -1,0 +1,33 @@
+// Points: the append-only points ledger. Owned by the `points` module.
+
+/// One change to a member's points. Totals are sums of the ledger. Rows are never updated or
+/// deleted (a trigger in the migration enforces it); an admin reversal is a new negative row
+/// that points at the original through reversal_of_id.
+/// idempotency_key makes event handlers safe to retry: one row per rule and source.
+model PointsEntry {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// A PointRule from @rnp/shared, for example INTRO_GIVEN.
+  rule           String
+  points         Int
+  /// The other member involved (the asker of an introduction), for the per-pair monthly cap.
+  counterpartId  String?   @map("counterpart_id") @db.Uuid
+  sourceType     String?   @map("source_type")
+  sourceId       String?   @map("source_id")
+  idempotencyKey String    @unique @map("idempotency_key")
+  note           String?
+  createdById    String?   @map("created_by_id") @db.Uuid
+  reversalOfId   String?   @unique @map("reversal_of_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user       User         @relation("PointsEntryUser", fields: [userId], references: [id], onDelete: Restrict)
+  reversalOf PointsEntry? @relation("PointsReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversedBy PointsEntry? @relation("PointsReversal")
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([userId, counterpartId, createdAt])
+  @@map("points_ledger")
+}

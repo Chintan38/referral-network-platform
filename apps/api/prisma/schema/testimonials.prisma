@@ -1,0 +1,40 @@
+// Testimonials: the asker thanks the member who made an introduction. Owned by the
+// `testimonials` module.
+
+enum TestimonialStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("testimonial_status")
+}
+
+/// One testimonial per introduction, written by the asker about the holder. It shows on the
+/// holder's profile only after the holder approves it. Admins may feature approved ones on the
+/// home page.
+model Testimonial {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  introductionId String            @unique @map("introduction_id") @db.Uuid
+  authorId       String            @map("author_id") @db.Uuid
+  subjectId      String            @map("subject_id") @db.Uuid
+  /// 1 to 5 stars (check constraint in the migration).
+  rating         Int
+  text           String
+  /// Optional deal value in rupees.
+  dealValue      Int?              @map("deal_value")
+  status         TestimonialStatus @default(PENDING)
+  featured       Boolean           @default(false)
+  approvedAt     DateTime?         @map("approved_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  introduction Introduction @relation(fields: [introductionId], references: [id], onDelete: Restrict)
+  author       User         @relation("TestimonialAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  subject      User         @relation("TestimonialSubject", fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@index([subjectId, status])
+  @@index([authorId])
+  @@index([featured, status])
+  @@map("testimonials")
+}

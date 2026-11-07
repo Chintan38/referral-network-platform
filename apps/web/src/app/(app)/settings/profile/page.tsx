@@ -38,7 +38,11 @@ const LOCALES = [
 function ProfileForm() {
   const { me, reload } = useAuth();
   const { lookups } = useLookups();
-  const welcome = useSearchParams().get('welcome') === '1';
+  const params = useSearchParams();
+  const welcome = params.get('welcome') === '1';
+  // Where a new member was going before signing up (for example a Browse introduction).
+  const nextParam = params.get('next');
+  const next = nextParam?.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
   const profile = me?.profile;
   const [fullName, setFullName] = useState(profile?.fullName ?? '');
   const [designation, setDesignation] = useState(profile?.designation ?? '');
@@ -191,6 +195,11 @@ function ProfileForm() {
               </div>
             </div>
             {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
+            {next && message?.tone === 'success' ? (
+              <Button asChild>
+                <Link href={next}>Continue where you left off</Link>
+              </Button>
+            ) : null}
             <Button type="submit" disabled={saving}>
               {saving ? 'Saving…' : 'Save profile'}
             </Button>

@@ -115,6 +115,7 @@ export class AsksService {
     input: AskInput,
     source: 'DIRECT' | 'MAGIC_ASK' = 'DIRECT',
     afterInsert?: (tx: Tx, askId: string) => Promise<void>,
+    options: { skipMatching?: boolean } = {},
   ): Promise<AskView> {
     const rule = await this.giveToGet(askerId);
     if (!rule.canAsk) {
@@ -165,7 +166,7 @@ export class AsksService {
       );
       return row;
     });
-    await this.matching.enqueueAsk(ask.id);
+    if (!options.skipMatching) await this.matching.enqueueAsk(ask.id);
     return this.view(askerId, ask.id);
   }
 
@@ -238,14 +239,17 @@ export class AsksService {
       departmentId?: string;
       categoryId?: string;
       cityId?: string;
+      groupId?: string;
     },
   ): Promise<Paginated<PublicAskView>> {
     const term = query.q?.trim();
     const companyIds = term
       ? (await this.masterData.searchCompanies(term, 25)).map((company) => company.id)
       : [];
+    const askerIds = query.groupId ? await this.masterData.verifiedMembersOf(query.groupId) : null;
     const where = {
       visibility: 'PUBLIC' as const,
+      ...(askerIds ? { askerId: { in: askerIds } } : {}),
       status: { in: LIVE_STATUSES },
       expiresAt: { gt: new Date() },
       ...(query.companyId ? { companyId: query.companyId } : {}),

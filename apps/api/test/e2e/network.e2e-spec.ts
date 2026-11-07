@@ -490,15 +490,18 @@ describe('Network: connections, asks, matching, introductions and privacy', () =
   });
 
   it('ranks members by points and respects the leaderboard opt-out', async () => {
-    const top = record(await ctx.http.get('/v1/public/leaderboard').expect(200));
+    // h1 accepted (5) and both sides confirmed the introduction (10). Points are awarded by
+    // event handlers, so wait for them.
+    const top = await waitFor(async () => {
+      const res = record(await ctx.http.get('/v1/public/leaderboard').expect(200));
+      return res.body.items[0]?.points === 15 ? res : null;
+    }, 'points for the confirmed introduction');
     expect(top.body.items[0]).toMatchObject({
       rank: 1,
       person: { userId: h1.userId, name: 'Hari One' },
-      introductions: 1,
+      points: 15,
+      level: 'BRONZE',
     });
-    // h1 made an introduction (10 points); the others only shared connections (1 point each).
-    expect(top.body.items[0].points).toBeGreaterThan(10);
-    expect(top.body.items[1].points).toBeLessThan(10);
     await ctx.http
       .patch('/v1/me/profile')
       .set(as(h1))

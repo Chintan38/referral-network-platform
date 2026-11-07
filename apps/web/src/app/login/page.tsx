@@ -36,7 +36,9 @@ function LoginContent() {
       return;
     }
     router.replace(
-      result.isNewUser || !result.user.profile?.fullName ? '/settings/profile?welcome=1' : next,
+      result.isNewUser || !result.user.profile?.fullName
+        ? `/settings/profile?welcome=1${next === '/dashboard' ? '' : `&next=${encodeURIComponent(next)}`}`
+        : next,
     );
   }
 

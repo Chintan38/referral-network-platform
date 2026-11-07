@@ -1,9 +1,10 @@
 'use client';
 
-import type { PublicAskView } from '@rnp/shared';
+import type { PublicAskView, TestimonialView } from '@rnp/shared';
 import Link from 'next/link';
 import { Leaderboard } from '@/components/leaderboard';
 import { MagicAskBox } from '@/components/magic-ask-box';
+import { Stars } from '@/components/points-bits';
 import { PublicShell } from '@/components/public-shell';
 import { api } from '@/lib/api-client';
 import { daysFromNow, describeTarget } from '@/lib/network';
@@ -24,6 +25,38 @@ const STEPS = [
     body: 'A chat opens between you and the member, and the member makes the introduction.',
   },
 ];
+
+/** Testimonials an admin chose to feature. Hidden when there are none. */
+function FeaturedTestimonials() {
+  const { data } = useApi(
+    () =>
+      api.get<{ items: TestimonialView[] }>('/v1/public/testimonials/featured', undefined, {
+        auth: false,
+      }),
+    [],
+  );
+  if (!data || data.items.length === 0) return null;
+  return (
+    <section aria-labelledby="testimonials" className="mt-16">
+      <h2 id="testimonials" className="text-xl font-semibold">
+        What members say
+      </h2>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {data.items.map((t) => (
+          <li key={t.id}>
+            <figure className="h-full rounded-[var(--radius-panel)] border border-line bg-surface p-4">
+              <Stars rating={t.rating} />
+              <blockquote className="mt-2 text-[15px]">“{t.text}”</blockquote>
+              <figcaption className="mt-2 text-sm text-muted">
+                {t.author.name} about {t.subject.name}
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function RecentAsks() {
   const { data } = useApi(
@@ -70,6 +103,12 @@ export default function HomePage() {
         </p>
         <div className="mt-8 max-w-3xl">
           <MagicAskBox />
+          <p className="mt-3 text-sm text-muted">
+            Looking for a person?{' '}
+            <Link className="text-brand underline underline-offset-4" href="/browse">
+              Browse people in our members&apos; networks
+            </Link>
+          </p>
         </div>
 
         <RecentAsks />
@@ -104,6 +143,7 @@ export default function HomePage() {
           </section>
           <Leaderboard />
         </div>
+        <FeaturedTestimonials />
       </main>
     </PublicShell>
   );

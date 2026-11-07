@@ -13,8 +13,10 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import {
+  LEVELS,
   LINK_VISIBILITIES,
   SOCIAL_PLATFORMS,
+  type Level,
   type LinkVisibility,
   type SocialPlatform,
 } from '@rnp/shared';
@@ -33,7 +35,17 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CurrentUser, ModuleScope, PageQueryDto, type AuthUser } from '../../core/index.js';
+import {
+  ApiError,
+  CurrentUser,
+  ModuleScope,
+  PageQueryDto,
+  Public,
+  RateLimiter,
+  ReqMeta,
+  type AuthUser,
+  type RequestMeta,
+} from '../../core/index.js';
 import { MemberConnectionsService } from './member-connections.service.js';
 import { PROFILES_MODULE_KEY } from './profiles.manifest.js';
 import { ProfilesService } from './profiles.service.js';
@@ -82,6 +94,33 @@ class DirectoryQueryDto extends PageQueryDto {
   @IsOptional()
   @IsUUID()
   cityId?: string;
+
+  @ApiPropertyOptional({ description: 'Verified members of this business group' })
+  @IsOptional()
+  @IsUUID()
+  groupId?: string;
+
+  @ApiPropertyOptional({ description: 'Verified members of this chapter (with groupId)' })
+  @IsOptional()
+  @IsUUID()
+  chapterId?: string;
+
+  @ApiPropertyOptional({ description: 'Members whose company is in this industry' })
+  @IsOptional()
+  @IsUUID()
+  industryId?: string;
+
+  @ApiPropertyOptional({ enum: LEVELS, description: 'At this level or above' })
+  @IsOptional()
+  @IsIn(LEVELS)
+  level?: Level;
+
+  @ApiPropertyOptional({ minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  minPoints?: number;
 }
 
 class SuggestionsQueryDto {
@@ -110,6 +149,52 @@ class ConnectRequestDto {
   @IsString()
   @MaxLength(500)
   message?: string;
+}
+
+class BrowseQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({ description: 'Name or company, 2 characters or more' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @ApiPropertyOptional({ description: 'Business category from GET /v1/master/lookups' })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+}
+
+/** Browse searches allowed per IP address per minute. */
+const BROWSE_LIMIT_PER_MINUTE = 60;
+
+@ApiTags('profiles')
+@ModuleScope(PROFILES_MODULE_KEY)
+@Controller('public')
+export class PublicBrowseController {
+  constructor(
+    private readonly profiles: ProfilesService,
+    private readonly rateLimiter: RateLimiter,
+  ) {}
+
+  @Public()
+  @Get('browse')
+  async browse(@Query() query: BrowseQueryDto, @ReqMeta() meta: RequestMeta) {
+    const check = await this.rateLimiter.consume(
+      `browse:${meta.ip ?? 'unknown'}`,
+      BROWSE_LIMIT_PER_MINUTE,
+      60,
+    );
+    if (!check.allowed) {
+      throw new ApiError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'RATE_LIMITED',
+        'Too many searches. Try again shortly.',
+        { retryAfterSeconds: check.retryAfterSeconds },
+      );
+    }
+    return this.profiles.browse(query);
+  }
 }
 
 @ApiTags('profiles')

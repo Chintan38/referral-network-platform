@@ -6,6 +6,7 @@ import {
   type IntroductionView,
   type MessageView,
   type Outcome,
+  type TestimonialView,
 } from '@rnp/shared';
 import { Send } from 'lucide-react';
 import Link from 'next/link';
@@ -19,6 +20,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { PersonLine } from '@/components/network-bits';
+import { Stars } from '@/components/points-bits';
 import { ErrorState, LoadingList, Panel } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,120 @@ import { errorMessage, useApi } from '@/lib/use-api';
 import { cn, formatRelative } from '@/lib/utils';
 
 const POLL_MS = 5_000;
+
+/**
+ * After a positive outcome the asker can thank the member who made the introduction. The
+ * testimonial shows on that member's profile once they approve it.
+ */
+function TestimonialForm({ intro }: { intro: IntroductionView }) {
+  const written = useApi(
+    () => api.get<{ items: TestimonialView[] }>('/v1/testimonials/written'),
+    [],
+  );
+  const [rating, setRating] = useState(5);
+  const [text, setText] = useState('');
+  const [dealValue, setDealValue] = useState(intro.myOutcome?.dealValue?.toString() ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!written.data) return null;
+  const existing = written.data.items.find((t) => t.introductionId === intro.id);
+  if (existing) {
+    return (
+      <Panel>
+        <h2 className="mb-2 font-semibold">Your testimonial</h2>
+        <Stars rating={existing.rating} />
+        <p className="mt-1 text-[15px]">“{existing.text}”</p>
+        <p className="mt-2 text-sm text-muted">
+          {existing.status === 'PENDING'
+            ? `Waiting for ${intro.other.name} to approve it.`
+            : existing.status === 'APPROVED'
+              ? 'Shown on their profile.'
+              : 'Not shown on their profile.'}
+        </p>
+      </Panel>
+    );
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/v1/testimonials', {
+        introductionId: intro.id,
+        rating,
+        text: text.trim(),
+        dealValue: dealValue === '' ? undefined : Number(dealValue),
+      });
+      await written.reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel>
+      <h2 className="mb-1 font-semibold">Thank {intro.other.name}</h2>
+      <p className="mb-3 text-sm text-muted">
+        Write a testimonial. It shows on their profile after they approve it.
+      </p>
+      <form onSubmit={submit} className="space-y-3">
+        <fieldset>
+          <legend className="text-sm font-medium">Rating</legend>
+          <div className="mt-1 flex gap-1" role="radiogroup">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label
+                key={n}
+                className={cn(
+                  'flex size-9 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand',
+                  rating === n ? 'border-brand bg-brand/10 text-brand' : 'border-line',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="rating"
+                  className="sr-only"
+                  checked={rating === n}
+                  onChange={() => setRating(n)}
+                />
+                {n}
+                <span className="sr-only"> stars</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="space-y-1.5">
+          <Label htmlFor="testimonial-text">What did they do for you?</Label>
+          <Textarea
+            id="testimonial-text"
+            minLength={10}
+            maxLength={1000}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="testimonial-value">Deal value in ₹ (optional)</Label>
+          <Input
+            id="testimonial-value"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={dealValue}
+            onChange={(event) => setDealValue(event.target.value)}
+          />
+        </div>
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+        <Button type="submit" disabled={busy || text.trim().length < 10}>
+          {busy ? 'Sending…' : 'Send testimonial'}
+        </Button>
+      </form>
+    </Panel>
+  );
+}
 
 function OutcomeForm({
   intro,
@@ -306,6 +422,11 @@ export default function ChatPage() {
               : `${data.other.name} has not recorded an outcome yet.`}
           </p>
         </Panel>
+        {data.role === 'ASKER' &&
+        (data.myOutcome?.outcome === 'INTRO_DONE' ||
+          data.myOutcome?.outcome === 'BUSINESS_CLOSED') ? (
+          <TestimonialForm intro={data} />
+        ) : null}
       </aside>
     </div>
   );

@@ -4,12 +4,15 @@ import {
   SOCIAL_PLATFORM_LABELS,
   type MemberConnectionView,
   type PersonProfileView,
+  type RatingSummary,
+  type TestimonialView,
 } from '@rnp/shared';
 import { ExternalLink, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Avatar, GroupBadges, Logo } from '@/components/people-bits';
+import { AchievementBadges, LevelBadge, Stars, TestimonialCard } from '@/components/points-bits';
 import { ErrorState, LoadingList, Panel } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -158,6 +161,32 @@ function ConnectActions({
   );
 }
 
+/** Approved testimonials about the member. */
+function Testimonials({ userId }: { userId: string }) {
+  const { data } = useApi(
+    () =>
+      api.get<{ items: TestimonialView[]; rating: RatingSummary }>(
+        `/v1/people/${userId}/testimonials`,
+      ),
+    [userId],
+  );
+  if (!data || data.items.length === 0) return null;
+  return (
+    <section aria-labelledby="testimonials-title">
+      <h2 id="testimonials-title" className="mb-3 font-semibold">
+        Testimonials
+      </h2>
+      <ul className="space-y-3">
+        {data.items.map((t) => (
+          <li key={t.id}>
+            <TestimonialCard testimonial={t} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * A member's profile as other members see it: photo, business, categories, verified group
  * badges, points and referral totals, and the links visible to the viewer.
@@ -185,6 +214,20 @@ export default function PersonPage() {
             {[data.designation, data.companyName].filter(Boolean).join(', ') || 'Member'}
             {data.cityName ? ` · ${data.cityName}` : ''}
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <LevelBadge level={data.level} />
+            {data.rating.average !== null ? (
+              <span className="inline-flex items-center gap-1 text-sm">
+                <Stars rating={Math.round(data.rating.average)} />
+                {data.rating.average} ({data.rating.count})
+              </span>
+            ) : null}
+          </div>
+          {data.achievements.length > 0 ? (
+            <div className="mt-2">
+              <AchievementBadges achievements={data.achievements} />
+            </div>
+          ) : null}
           {data.badges.some((b) => b.verified) ? (
             <div className="mt-2">
               <GroupBadges badges={data.badges.filter((b) => b.verified)} />
@@ -255,6 +298,8 @@ export default function PersonPage() {
           </ul>
         </Panel>
       ) : null}
+
+      <Testimonials userId={data.userId} />
 
       {data.bio ? (
         <Panel>

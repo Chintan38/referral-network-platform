@@ -475,6 +475,25 @@ export class IntroductionsService {
         { introductionId: id, askId: row.askId, userId, role, outcome: input.outcome, dealValue },
         { actorUserId: userId, aggregateType: 'introduction', aggregateId: id },
       );
+      if (otherDone) {
+        const asker = role === 'ASKER' ? { outcome: input.outcome, dealValue } : null;
+        await this.events.publish(
+          tx,
+          'intro.confirmed',
+          {
+            introductionId: id,
+            askId: row.askId,
+            askerId: row.askerId,
+            holderId: row.holderId,
+            askerOutcome: asker ? asker.outcome : row.askerOutcome!,
+            holderOutcome: asker ? row.holderOutcome! : input.outcome,
+            dealValue: asker
+              ? (dealValue ?? row.holderDealValue)
+              : (row.askerDealValue ?? dealValue),
+          },
+          { actorUserId: userId, aggregateType: 'introduction', aggregateId: id },
+        );
+      }
     });
     return this.get(userId, id);
   }

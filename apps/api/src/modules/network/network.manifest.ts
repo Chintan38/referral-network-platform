@@ -1,5 +1,4 @@
 import { defineModule } from '@rnp/plugin-sdk';
-import { DEFAULT_POINTS } from '@rnp/shared';
 
 export const NETWORK_MODULE_KEY = 'network';
 
@@ -13,9 +12,6 @@ export const networkSettings = {
   guestQueryTtlDays: 'network.guest_query_ttl_days',
   magicAskPerHour: 'network.magic_ask_requests_per_ip_per_hour',
   messagesPerMinute: 'network.messages_per_minute',
-  pointsPerReferral: 'network.points_per_referral',
-  pointsPerBusinessClosed: 'network.points_per_business_closed',
-  pointsPerConnection: 'network.points_per_connection',
 } as const;
 
 const S = networkSettings;
@@ -23,9 +19,9 @@ const S = networkSettings;
 export const networkManifest = defineModule({
   key: NETWORK_MODULE_KEY,
   name: 'Network',
-  version: '0.2.0',
+  version: '0.4.0',
   description:
-    'Connections (Gives) with encrypted contact details, asks by company or business category, the matching engine, double opt-in introductions, chat, outcomes, points, the Magic Ask box and the points leaderboard.',
+    'Connections (Gives) with encrypted contact details, asks by company or business category, the matching engine, double opt-in introductions, chat, outcomes and the Magic Ask box. Points and the leaderboard live in the points module.',
   kind: 'module',
   required: false,
   enabledByDefault: true,
@@ -46,6 +42,17 @@ export const networkManifest = defineModule({
     { method: 'GET', path: '/connections/:id', description: 'One of my connections' },
     { method: 'PATCH', path: '/connections/:id', description: 'Edit a connection' },
     { method: 'DELETE', path: '/connections/:id', description: 'Remove a connection' },
+    {
+      method: 'GET',
+      path: '/browse/contacts/:id',
+      description:
+        'A contact listed on Browse: name, company, category and the member who knows them',
+    },
+    {
+      method: 'POST',
+      path: '/browse/contacts/:id/request',
+      description: 'Ask the member who listed the contact for an introduction',
+    },
     { method: 'GET', path: '/asks', description: 'My asks (?status=)' },
     {
       method: 'POST',
@@ -76,19 +83,13 @@ export const networkManifest = defineModule({
       path: '/public/asks',
       public: true,
       description:
-        'Search public asks (?q=&companyId=&categoryId=&cityId=); the asker is shown to signed-in members only',
+        'Search public asks (?q=&companyId=&categoryId=&cityId=&groupId=); the asker is shown to signed-in members only',
     },
     {
       method: 'POST',
       path: '/public/magic-ask',
       public: true,
       description: 'Magic Ask box: parses the query and returns the match count only',
-    },
-    {
-      method: 'GET',
-      path: '/public/leaderboard',
-      public: true,
-      description: 'Top 10 members by points (?period=all|month&cityId=&groupId=)',
     },
     {
       method: 'POST',
@@ -136,6 +137,14 @@ export const networkManifest = defineModule({
       href: '/asks',
       icon: 'search',
       order: 50,
+    },
+    {
+      id: 'network.browse',
+      slot: 'menu',
+      label: 'Browse people',
+      href: '/browse',
+      icon: 'users',
+      order: 51,
     },
     {
       id: 'network.summary',
@@ -240,41 +249,12 @@ export const networkManifest = defineModule({
       group: 'Chat',
       order: 30,
     },
-    {
-      key: S.pointsPerReferral,
-      label: 'Points for each introduction a member makes',
-      type: 'integer',
-      default: DEFAULT_POINTS.perReferral,
-      min: 0,
-      max: 1000,
-      public: true,
-      group: 'Points',
-      order: 40,
-    },
-    {
-      key: S.pointsPerBusinessClosed,
-      label: 'Extra points when an introduction closes business',
-      type: 'integer',
-      default: DEFAULT_POINTS.perBusinessClosed,
-      min: 0,
-      max: 1000,
-      public: true,
-      group: 'Points',
-      order: 41,
-    },
-    {
-      key: S.pointsPerConnection,
-      label: 'Points for each connection shared for matching',
-      type: 'integer',
-      default: DEFAULT_POINTS.perConnection,
-      min: 0,
-      max: 100,
-      public: true,
-      group: 'Points',
-      order: 42,
-    },
   ],
-  migrations: ['20261101000300_network', '20261104000400_network_details'],
+  migrations: [
+    '20261101000300_network',
+    '20261104000400_network_details',
+    '20261107000100_browse_listing',
+  ],
   tables: ['connections', 'asks', 'ask_matches', 'introductions', 'messages', 'guest_queries'],
   events: {
     emits: [
@@ -286,6 +266,7 @@ export const networkManifest = defineModule({
       'intro.accepted',
       'intro.declined',
       'intro.outcome_marked',
+      'intro.confirmed',
     ],
     handles: ['connection.created'],
   },

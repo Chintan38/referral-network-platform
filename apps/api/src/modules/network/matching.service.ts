@@ -38,6 +38,17 @@ export interface Candidate {
   score: number;
 }
 
+interface LiveAsk {
+  id: string;
+  askerId: string;
+  companyId: string | null;
+  categoryId: string | null;
+  cityId: string | null;
+  departmentId: string | null;
+  minSeniorityLevelId: string | null;
+  purpose: string;
+}
+
 interface HolderStats {
   successfulIntroductions: number;
   responded: number;
@@ -215,24 +226,8 @@ export class MatchingService {
    * holder is matched to an ask at most once (unique ask_id + holder_id).
    */
   async runForAsk(askId: string): Promise<{ created: number }> {
-    const ask = await this.db.ask.findUnique({
-      where: { id: askId },
-      select: {
-        id: true,
-        askerId: true,
-        companyId: true,
-        categoryId: true,
-        cityId: true,
-        departmentId: true,
-        minSeniorityLevelId: true,
-        purpose: true,
-        status: true,
-        expiresAt: true,
-      },
-    });
-    if (!ask || !['OPEN', 'MATCHED'].includes(ask.status) || ask.expiresAt <= new Date()) {
-      return { created: 0 };
-    }
+    const ask = await this.liveAsk(askId);
+    if (!ask) return { created: 0 };
     const maxHolders = await this.settings.getNumber(networkSettings.maxHoldersPerAsk);
     const existing = await this.db.askMatch.findMany({
       where: { askId, deletedAt: undefined },
@@ -256,7 +251,44 @@ export class MatchingService {
     )
       .filter((candidate) => !already.has(candidate.holderId))
       .slice(0, room);
+    return { created: await this.offer(ask, candidates, existing.length) };
+  }
 
+  /**
+   * Sends an ask to one chosen holder through one of their connections (a request from the
+   * Browse page). The holder answers it like any other request.
+   */
+  async offerToHolder(askId: string, holderId: string, connectionId: string): Promise<number> {
+    const ask = await this.liveAsk(askId);
+    if (!ask) return 0;
+    return this.offer(ask, [{ holderId, connectionId, score: 1 }], 0);
+  }
+
+  private async liveAsk(askId: string): Promise<LiveAsk | null> {
+    const ask = await this.db.ask.findUnique({
+      where: { id: askId },
+      select: {
+        id: true,
+        askerId: true,
+        companyId: true,
+        categoryId: true,
+        cityId: true,
+        departmentId: true,
+        minSeniorityLevelId: true,
+        purpose: true,
+        status: true,
+        expiresAt: true,
+      },
+    });
+    if (!ask || !['OPEN', 'MATCHED'].includes(ask.status) || ask.expiresAt <= new Date()) {
+      return null;
+    }
+    return ask;
+  }
+
+  /** Creates the requests, marks the ask matched and notifies holders and the asker. */
+  private async offer(ask: LiveAsk, candidates: Candidate[], previous: number): Promise<number> {
+    const askId = ask.id;
     const created: Array<{ matchId: string; holderId: string }> = [];
     for (const candidate of candidates) {
       try {
@@ -285,7 +317,7 @@ export class MatchingService {
         throw error;
       }
     }
-    if (created.length === 0) return { created: 0 };
+    if (created.length === 0) return 0;
 
     await this.db.$transaction(async (tx) => {
       await tx.ask.update({
@@ -327,10 +359,10 @@ export class MatchingService {
       channels: ['IN_APP'],
       variables: { count: created.length, target },
       path: `/my-asks/${askId}`,
-      dedupeKey: `ask-matched-${askId}-${existing.length}`,
+      dedupeKey: `ask-matched-${askId}-${previous}`,
     });
     this.logger.debug(`Ask ${askId}: ${created.length} new matches`);
-    return { created: created.length };
+    return created.length;
   }
 
   /** A new or changed connection may answer asks that were waiting for a match. */

@@ -1,6 +1,7 @@
 /** People: profile views, social links, group badges and the user's own companies. */
 
 import type { LookupItem } from './master-data.js';
+import type { Achievement, Level, RatingSummary } from './points.js';
 
 export const SOCIAL_PLATFORMS = [
   'LINKEDIN',
@@ -114,6 +115,9 @@ export interface PersonProfileView extends PersonSummary {
   badges: GroupBadge[];
   socialLinks: SocialLink[];
   stats: MemberStats;
+  level: Level;
+  achievements: Achievement[];
+  rating: RatingSummary;
   memberConnection: MemberConnectionState | null;
   /** Connected members, or members introduced to each other through an ask. */
   connected: boolean;
@@ -125,6 +129,7 @@ export interface MemberCard extends PersonSummary {
   categories: LookupItem[];
   badges: GroupBadge[];
   points: number;
+  level: Level;
 }
 
 /** GET /v1/people */

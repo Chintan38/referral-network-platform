@@ -1,8 +1,11 @@
 import type { DynamicModule, Type } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { GroupsModule } from './groups/groups.module.js';
 import { MasterDataModule } from './masterdata/masterdata.module.js';
 import { NetworkModule } from './network/network.module.js';
+import { PointsModule } from './points/points.module.js';
 import { ProfilesModule } from './profiles/profiles.module.js';
+import { TestimonialsModule } from './testimonials/testimonials.module.js';
 
 /**
  * Built-in feature modules, in load order. Each module registers its manifest with the core
@@ -13,4 +16,7 @@ export const FEATURE_MODULES: Array<Type<unknown> | DynamicModule> = [
   MasterDataModule,
   ProfilesModule,
   NetworkModule,
+  PointsModule,
+  TestimonialsModule,
+  GroupsModule,
 ];

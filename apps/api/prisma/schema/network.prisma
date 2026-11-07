@@ -60,6 +60,8 @@ enum IntroOutcome {
 /// branch and business category. contact_name_enc and contact_phone_enc are AES-256-GCM
 /// encrypted. Only the owner ever sees the decrypted name; the phone is never returned.
 /// consent_recorded_at is set when they are stored.
+/// Listing in Browse is opt-in: listed_at records when the owner listed the contact and
+/// confirmed the contact agreed; public_name is the name they chose to show publicly.
 model Connection {
   id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ownerId              String               @map("owner_id") @db.Uuid
@@ -82,6 +84,8 @@ model Connection {
   contactNameEnc       String?              @map("contact_name_enc")
   contactPhoneEnc      String?              @map("contact_phone_enc")
   consentRecordedAt    DateTime?            @map("consent_recorded_at") @db.Timestamptz(3)
+  listedAt             DateTime?            @map("listed_at") @db.Timestamptz(3)
+  publicName           String?              @map("public_name")
   createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt            DateTime?            @map("deleted_at") @db.Timestamptz(3)
@@ -97,6 +101,7 @@ model Connection {
   @@index([companyId, departmentId])
   @@index([categoryId])
   @@index([ownerId])
+  @@index([listedAt])
   @@map("connections")
 }
 
@@ -191,11 +196,13 @@ model Introduction {
   updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt       DateTime?          @map("deleted_at") @db.Timestamptz(3)
 
-  ask      Ask       @relation(fields: [askId], references: [id], onDelete: Restrict)
-  match    AskMatch  @relation(fields: [matchId], references: [id], onDelete: Restrict)
-  asker    User      @relation("IntroductionAsker", fields: [askerId], references: [id], onDelete: Restrict)
-  holder   User      @relation("IntroductionHolder", fields: [holderId], references: [id], onDelete: Restrict)
-  messages Message[]
+  ask         Ask          @relation(fields: [askId], references: [id], onDelete: Restrict)
+  match       AskMatch     @relation(fields: [matchId], references: [id], onDelete: Restrict)
+  asker       User         @relation("IntroductionAsker", fields: [askerId], references: [id], onDelete: Restrict)
+  holder      User         @relation("IntroductionHolder", fields: [holderId], references: [id], onDelete: Restrict)
+  messages    Message[]
+  // Back-relation for the testimonials module.
+  testimonial Testimonial?
 
   @@index([askerId, status])
   @@index([holderId, status])
