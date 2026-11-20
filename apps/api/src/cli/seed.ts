@@ -8,6 +8,7 @@ import { SettingsService } from '../core/settings/settings.service.js';
 import { RolesService, SUPER_ADMIN_ROLE } from '../core/users/roles.service.js';
 import { UsersService } from '../core/users/users.service.js';
 import { MasterDataService } from '../modules/masterdata/masterdata.service.js';
+import { ThemesService } from '../modules/cards/themes.service.js';
 import { PointsHandlers } from '../modules/points/points.handlers.js';
 
 /**
@@ -19,6 +20,7 @@ import { PointsHandlers } from '../modules/points/points.handlers.js';
  *  4. Adds default master data (industries, departments, seniority levels, cities, business
  *     groups) and starter companies with their common spellings, when they do not exist yet.
  *  5. Adds points ledger entries that past introductions should have earned.
+ *  6. Adds the launch card themes (and updates them when their files have a newer version).
  *
  * Run: pnpm db:seed   (or in Docker: node dist/cli/seed.js)
  */
@@ -101,6 +103,9 @@ try {
   );
 
   logger.log(`Points ledger entries added: ${await app.get(PointsHandlers).rebuild()}`);
+
+  const themes = await app.get(ThemesService).seedLaunchThemes();
+  logger.log(`Card themes: ${themes.created} added, ${themes.updated} updated`);
 } finally {
   await app.close();
 }

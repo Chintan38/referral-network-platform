@@ -7,11 +7,12 @@ import {
   type RatingSummary,
   type TestimonialView,
 } from '@rnp/shared';
-import { ExternalLink, UserPlus } from 'lucide-react';
+import { BadgeCheck, ExternalLink, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Avatar, GroupBadges, Logo } from '@/components/people-bits';
+import { ReportButton } from '@/components/report-button';
 import { AchievementBadges, LevelBadge, Stars, TestimonialCard } from '@/components/points-bits';
 import { ErrorState, LoadingList, Panel } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
@@ -180,6 +181,7 @@ function Testimonials({ userId }: { userId: string }) {
         {data.items.map((t) => (
           <li key={t.id}>
             <TestimonialCard testimonial={t} />
+            <ReportButton targetType="TESTIMONIAL" targetId={t.id} what="this testimonial" />
           </li>
         ))}
       </ul>
@@ -215,6 +217,11 @@ export default function PersonPage() {
             {data.cityName ? ` · ${data.cityName}` : ''}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
+            {data.verified ? (
+              <Badge tone="success">
+                <BadgeCheck className="mr-1 size-3.5" aria-hidden="true" /> Verified member
+              </Badge>
+            ) : null}
             <LevelBadge level={data.level} />
             {data.rating.average !== null ? (
               <span className="inline-flex items-center gap-1 text-sm">
@@ -238,7 +245,9 @@ export default function PersonPage() {
           <Button asChild variant="outline">
             <Link href="/settings/profile">Edit profile</Link>
           </Button>
-        ) : null}
+        ) : (
+          <ReportButton targetType="MEMBER" targetId={data.userId} what={data.name} />
+        )}
       </div>
 
       {!data.isMe ? <ConnectActions person={data} onChanged={reload} /> : null}

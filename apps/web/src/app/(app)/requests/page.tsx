@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api-client';
 import { UrgencyBadge } from '@/components/people-bits';
+import { ReportButton } from '@/components/report-button';
 import { daysFromNow, describeTarget } from '@/lib/network';
 import { errorMessage, useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
@@ -66,7 +67,10 @@ function RequestCard({
           </p>
           <h2 className="mt-1 font-semibold">{describeTarget(request.ask)}</h2>
         </div>
-        <MatchStatusBadge status={request.status} />
+        <span className="flex items-center gap-1">
+          <MatchStatusBadge status={request.status} />
+          <ReportButton targetType="ASK" targetId={request.ask.id} what="this ask" />
+        </span>
       </div>
       <p className="mt-3 whitespace-pre-line text-[15px]">{request.ask.purpose}</p>
       <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">

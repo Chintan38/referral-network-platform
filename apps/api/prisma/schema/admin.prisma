@@ -1,0 +1,111 @@
+// Admin tools: reports and moderation, platform announcements and support tickets.
+// Owned by the `admin` module.
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  FAKE
+  PRIVACY
+  OTHER
+
+  @@map("report_reason")
+}
+
+enum ReportStatus {
+  OPEN
+  UPHELD
+  DISMISSED
+
+  @@map("report_status")
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+
+  @@map("ticket_status")
+}
+
+/// A member reports content (an ask, a chat message, a testimonial, a Browse listing or a
+/// member). target_type is a type registered in the moderation registry. One report per
+/// reporter and target.
+model Report {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reporterId     String       @map("reporter_id") @db.Uuid
+  targetType     String       @map("target_type")
+  targetId       String       @map("target_id")
+  reason         ReportReason
+  details        String?
+  status         ReportStatus @default(OPEN)
+  resolutionNote String?      @map("resolution_note")
+  resolvedById   String?      @map("resolved_by_id") @db.Uuid
+  resolvedAt     DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  reporter User @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
+}
+
+/// A message from the platform to every member, shown as a banner while it is current.
+model PlatformAnnouncement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String
+  body        String
+  important   Boolean   @default(false)
+  startsAt    DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([startsAt, endsAt])
+  @@map("platform_announcements")
+}
+
+/// A member's question or problem, answered by admins in a thread.
+model SupportTicket {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String       @map("user_id") @db.Uuid
+  subject       String
+  category      String
+  status        TicketStatus @default(OPEN)
+  assignedToId  String?      @map("assigned_to_id") @db.Uuid
+  lastMessageAt DateTime     @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  closedAt      DateTime?    @map("closed_at") @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  user     User             @relation("SupportTicketUser", fields: [userId], references: [id], onDelete: Restrict)
+  messages SupportMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId  String    @map("ticket_id") @db.Uuid
+  authorId  String    @map("author_id") @db.Uuid
+  /// Written by an admin (true) or by the member (false).
+  fromStaff Boolean   @map("from_staff")
+  body      String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User          @relation("SupportMessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
+}

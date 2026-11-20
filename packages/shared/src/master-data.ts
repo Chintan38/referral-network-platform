@@ -105,3 +105,6 @@ export function fileUrl(fileId: string | null | undefined): string | null {
 /** Images members may upload: profile photos and logos. */
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+/** PDF documents, for example a product catalogue on a digital card. */
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;

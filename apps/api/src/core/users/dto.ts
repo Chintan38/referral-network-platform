@@ -127,6 +127,18 @@ export class UserSearchDto extends PageQueryDto {
   @IsOptional()
   @IsEnum(UserStatus)
   status?: UserStatus;
+
+  @ApiPropertyOptional({ example: 'ADMIN', description: 'Only users with this role' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  role?: string;
+}
+
+export class SetVerifiedDto {
+  @ApiProperty({ description: 'true marks the member as verified; false removes the mark' })
+  @IsBoolean()
+  verified!: boolean;
 }
 
 export class CreateUserDto {

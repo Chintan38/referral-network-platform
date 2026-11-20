@@ -68,6 +68,23 @@ export class PointsHandlers {
     });
   }
 
+  /** A moderator upheld a report and chose to penalise the member responsible. */
+  @HandlesEvent('report.resolved', 'points.report-penalty')
+  async onReportResolved(event: DomainEvent<'report.resolved'>): Promise<void> {
+    const p = event.payload;
+    if (p.outcome !== 'UPHELD' || !p.penalize || !p.ownerId) return;
+    await this.points.award({
+      userId: p.ownerId,
+      rule: 'SPAM_REPORT_UPHELD',
+      points: (await this.points.ruleValues()).SPAM_REPORT_UPHELD,
+      sourceType: p.targetType.toLowerCase(),
+      sourceId: p.targetId,
+      // One penalty per piece of content, however many members reported it.
+      key: `SPAM_REPORT_UPHELD:${p.targetType}:${p.targetId}`,
+      note: p.note,
+    });
+  }
+
   /** Name, photo, designation, city and a company earn the profile bonus once. */
   @HandlesEvent('user.profile_updated', 'points.profile-complete')
   async onProfileUpdated(event: DomainEvent<'user.profile_updated'>): Promise<void> {

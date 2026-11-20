@@ -42,6 +42,19 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'GuestQuery',
   'Testimonial',
   'GroupAnnouncement',
+  'Report',
+  'PlatformAnnouncement',
+  'SupportTicket',
+  'SupportMessage',
+  'CardTemplate',
+  'CardTemplateVersion',
+  'UserTheme',
+  'Card',
+  'CardLead',
+  'Appointment',
+  'CardOrder',
+  'NfcCard',
+  'CardAddon',
 ]);
 
 const READ_OPERATIONS = new Set([

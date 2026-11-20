@@ -1,0 +1,292 @@
+// Digital visiting cards: themes, cards, analytics, leads, appointments, NFC and orders.
+// Owned by the `cards` module.
+
+enum CardStatus {
+  DRAFT
+  PUBLISHED
+
+  @@map("card_status")
+}
+
+enum CardTemplateStatus {
+  DRAFT
+  PUBLISHED
+
+  @@map("card_template_status")
+}
+
+enum CardLeadStatus {
+  NEW
+  CONTACTED
+  CLOSED
+
+  @@map("card_lead_status")
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+
+  @@map("appointment_status")
+}
+
+enum CardOrderKind {
+  NFC
+  METAL
+  EMBOSSED
+
+  @@map("card_order_kind")
+}
+
+enum CardOrderStatus {
+  DRAFT
+  AWAITING_PAYMENT
+  PAID
+  IN_PRODUCTION
+  SHIPPED
+  DELIVERED
+  CANCELLED
+
+  @@map("card_order_status")
+}
+
+enum NfcCardStatus {
+  UNASSIGNED
+  ACTIVE
+  DISABLED
+
+  @@map("nfc_card_status")
+}
+
+/// A theme: a JSON document validated by the theme engine schema (@rnp/shared cardThemeSchema).
+/// Launch themes are seeded from JSON files; admins add more without a code change.
+/// demo_content is the sample card shown in theme previews.
+model CardTemplate {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String             @unique
+  name        String
+  category    String
+  version     String
+  isPremium   Boolean            @default(false) @map("is_premium")
+  status      CardTemplateStatus @default(PUBLISHED)
+  featured    Boolean            @default(false)
+  sortOrder   Int                @default(0) @map("sort_order")
+  definition  Json
+  demoContent Json               @map("demo_content")
+  createdById String?            @map("created_by_id") @db.Uuid
+  /// Set once an admin edits the theme; the seed then never overwrites it.
+  edited      Boolean            @default(false)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  cards      Card[]
+  userThemes UserTheme[]
+  versions   CardTemplateVersion[]
+
+  @@index([status, sortOrder])
+  @@map("card_templates")
+}
+
+/// Earlier versions of a theme, kept when an admin saves a change, so it can be restored.
+model CardTemplateVersion {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId  String    @map("template_id") @db.Uuid
+  version     String
+  definition  Json
+  demoContent Json      @map("demo_content")
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  template CardTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId, createdAt])
+  @@map("card_template_versions")
+}
+
+/// A member's saved custom copy of a theme ("My Theme").
+model UserTheme {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  baseTemplateId String    @map("base_template_id") @db.Uuid
+  name           String
+  definition     Json
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user         User         @relation("UserThemeOwner", fields: [userId], references: [id], onDelete: Restrict)
+  baseTemplate CardTemplate @relation(fields: [baseTemplateId], references: [id], onDelete: Restrict)
+  cards        Card[]
+
+  @@index([userId])
+  @@map("user_themes")
+}
+
+/// A member's digital visiting card at /u/<username>. content is validated by the card
+/// content schema (@rnp/shared cardContentSchema). The look comes from the template, or from
+/// the member's own theme when set.
+model Card {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId       String     @map("owner_id") @db.Uuid
+  username      String     @unique
+  status        CardStatus @default(DRAFT)
+  templateId    String     @map("template_id") @db.Uuid
+  userThemeId   String?    @map("user_theme_id") @db.Uuid
+  content       Json
+  /// The member's customised theme as visitors see it; null shows the template as published.
+  themeOverride Json?      @map("theme_override")
+  /// Autosaved editor work that is not published yet.
+  themeDraft    Json?      @map("theme_draft")
+  themeDraftAt  DateTime?  @map("theme_draft_at") @db.Timestamptz(3)
+  publishedAt   DateTime?  @map("published_at") @db.Timestamptz(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  owner        User          @relation("CardOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  template     CardTemplate  @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  userTheme    UserTheme?    @relation(fields: [userThemeId], references: [id], onDelete: SetNull)
+  views        CardView[]
+  leads        CardLead[]
+  appointments Appointment[]
+  orders       CardOrder[]
+  nfcCards     NfcCard[]
+  addons       CardAddon[]
+
+  @@index([ownerId])
+  @@index([templateId])
+  @@map("cards")
+}
+
+/// Card analytics, append-only: one row per view or tap. No raw IP is stored; visitor_hash is
+/// a salted daily hash used to count unique visitors.
+model CardView {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId      String    @map("card_id") @db.Uuid
+  eventType   String    @map("event_type")
+  source      String
+  device      String
+  visitorHash String    @map("visitor_hash")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, createdAt])
+  @@map("card_views")
+}
+
+/// "Connect with me" form submissions on a card.
+model CardLead {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId    String         @map("card_id") @db.Uuid
+  name      String
+  email     String?
+  phone     String?
+  message   String?
+  status    CardLeadStatus @default(NEW)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, createdAt])
+  @@map("card_leads")
+}
+
+/// A visitor's booking request on a card. One active booking per card and start time (partial
+/// unique index in the migration).
+model Appointment {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId    String            @map("card_id") @db.Uuid
+  name      String
+  email     String?
+  phone     String?
+  note      String?
+  startsAt  DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime          @map("ends_at") @db.Timestamptz(3)
+  status    AppointmentStatus @default(REQUESTED)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, startsAt])
+  @@map("appointments")
+}
+
+/// An order for physical cards (NFC, metal, embossed). Payment comes with the payments module.
+model CardOrder {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String          @map("user_id") @db.Uuid
+  cardId       String?         @map("card_id") @db.Uuid
+  kind         CardOrderKind
+  quantity     Int             @default(1)
+  design       Json
+  shipping     Json?
+  status       CardOrderStatus @default(DRAFT)
+  amountPaise  Int?            @map("amount_paise")
+  tracking     String?
+  /// Bulk orders: { type: company | chapter, name }.
+  organization Json?
+  /// Status changes: [{ status, at, note }].
+  history      Json            @default("[]")
+  adminNote    String?         @map("admin_note")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(3)
+
+  user     User      @relation("CardOrderUser", fields: [userId], references: [id], onDelete: Restrict)
+  card     Card?     @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  nfcCards NfcCard[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+  @@map("card_orders")
+}
+
+/// A physical NFC card. Tapping opens /t/<short_code>, which redirects to the linked card, so
+/// the card can be swapped without reprogramming the chip.
+model NfcCard {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shortCode String        @unique @map("short_code")
+  chipUid   String?       @unique @map("chip_uid")
+  cardId    String?       @map("card_id") @db.Uuid
+  orderId   String?       @map("order_id") @db.Uuid
+  status    NfcCardStatus @default(UNASSIGNED)
+  tapCount  Int           @default(0) @map("tap_count")
+  lastTapAt DateTime?     @map("last_tap_at") @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  card  Card?      @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  order CardOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([cardId])
+  @@map("nfc_cards")
+}
+
+/// Paid extras on a card (NFC, 3D, metal), with an optional end date.
+model CardAddon {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId      String    @map("card_id") @db.Uuid
+  addon       String
+  activeUntil DateTime? @map("active_until") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, addon])
+  @@map("card_addons")
+}

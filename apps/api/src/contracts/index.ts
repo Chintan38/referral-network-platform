@@ -104,6 +104,15 @@ export interface IntroductionFacts {
   createdAt: Date;
 }
 
+export interface NetworkPlatformStats {
+  asks: number;
+  openAsks: number;
+  asksLast30Days: number;
+  matchRate: number | null;
+  introductions: number;
+  successRate: number | null;
+}
+
 export interface ListedContact {
   id: string;
   name: string;
@@ -130,6 +139,8 @@ export interface NetworkRelations {
     categoryId?: string;
     limit: number;
   }): Promise<ListedContact[]>;
+  /** Platform-wide counts for the admin overview (no member data). */
+  platformStats(): Promise<NetworkPlatformStats>;
   /** All introductions in id order, a page at a time (for rebuilding the points ledger). */
   introductionsAfter(afterId: string | null, limit: number): Promise<IntroductionFacts[]>;
 }
@@ -148,4 +159,19 @@ export const TESTIMONIALS_READER = Symbol.for('rnp.contracts.TestimonialsReader'
 /** Approved testimonials. Implemented by the testimonials module. */
 export interface TestimonialsReader {
   ratings(userIds: string[]): Promise<Map<string, RatingSummary>>;
+  /** The newest approved testimonials about a member, for their digital card. */
+  approvedFor(
+    userId: string,
+    limit: number,
+  ): Promise<Array<{ rating: number; text: string; authorName: string }>>;
+}
+
+export const PLAN_ENTITLEMENTS = Symbol.for('rnp.contracts.PlanEntitlements');
+
+/**
+ * What a member's paid plan unlocks, for example "cards.pro". Implemented by the payments
+ * module (Phase 8); optional, so features fall back to permissions and settings without it.
+ */
+export interface PlanEntitlements {
+  has(userId: string, feature: string): Promise<boolean>;
 }

@@ -3,6 +3,7 @@ import type { Outcome } from '@rnp/shared';
 import type {
   IntroductionFacts,
   ListedContact,
+  NetworkPlatformStats,
   NetworkRelations,
   ReferralStats,
 } from '../../contracts/index.js';
@@ -125,6 +126,32 @@ export class NetworkRelationsService implements NetworkRelations {
       }
     }
     return result;
+  }
+
+  async platformStats(): Promise<NetworkPlatformStats> {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const [asks, openAsks, asksLast30Days, matched, introductions, judged, positive] =
+      await Promise.all([
+        this.db.ask.count(),
+        this.db.ask.count({ where: { status: { in: ['OPEN', 'MATCHED'] } } }),
+        this.db.ask.count({ where: { createdAt: { gte: since } } }),
+        this.db.ask.count({ where: { matches: { some: {} } } }),
+        this.db.introduction.count(),
+        this.db.introduction.count({ where: { askerOutcome: { not: null } } }),
+        this.db.introduction.count({
+          where: { askerOutcome: { in: ['INTRO_DONE', 'BUSINESS_CLOSED'] } },
+        }),
+      ]);
+    const share = (part: number, whole: number) =>
+      whole === 0 ? null : Math.round((part / whole) * 1000) / 1000;
+    return {
+      asks,
+      openAsks,
+      asksLast30Days,
+      matchRate: share(matched, asks),
+      introductions,
+      successRate: share(positive, judged),
+    };
   }
 
   async holdersInCategory(categoryId: string): Promise<number> {

@@ -4,6 +4,7 @@ PURPOSE
 A web platform where professionals (BNI members, members of other business groups, and non-members) privately list who they know (Gives) and post what they need (Asks). The system automatically finds people who hold the needed contact and connects both sides by a double opt-in introduction. Example: someone needs an introduction to the Purchase department, Manager level or above, at L&T. Everyone who added a matching contact gets notified. If a holder accepts, chat opens. The asker never sees the contact details; the holder is always the gatekeeper. Every member also gets a paid digital visiting card (link, QR, NFC, 3D). The platform is NOT a BNI alternative; BNI is just one of many business groups. Revenue comes from ads, subscriptions, digital and NFC cards, boosted asks, and group plans.
 
 TECH STACK (use exactly this)
+
 - Frontend: Next.js 14+ (App Router), TypeScript, Tailwind CSS, shadcn/ui, mobile-first, Three.js for the 3D card.
 - Backend: NestJS (TypeScript), REST API versioned under /v1, OpenAPI docs.
 - Database: PostgreSQL 16 with pg_trgm and full-text search. ORM: Prisma. Soft deletes.

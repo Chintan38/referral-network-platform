@@ -14,6 +14,8 @@ export interface Profile {
   leaderboardOptOut: boolean;
   emailNotifications: boolean;
   photoFileId: string | null;
+  /** Set when an admin verified the member. */
+  verifiedAt?: string | null;
 }
 
 export interface RoleGrant {
@@ -34,7 +36,13 @@ export interface Me {
 }
 
 export type ExtensionSlot =
-  'menu' | 'dashboardWidget' | 'profileTab' | 'cardSection' | 'adminPage' | 'settingsPage';
+  | 'menu'
+  | 'dashboardWidget'
+  | 'profileTab'
+  | 'cardSection'
+  | 'adminPage'
+  | 'superAdminPage'
+  | 'settingsPage';
 
 export interface UiExtension {
   id: string;

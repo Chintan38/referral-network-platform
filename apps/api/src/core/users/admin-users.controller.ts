@@ -18,7 +18,7 @@ import { CORE_MODULE_KEY, corePermissions } from '../core.manifest.js';
 import { ApiError } from '../http/api-error.js';
 import { ReqMeta, type RequestMeta } from '../http/request-meta.js';
 import { ModuleScope } from '../modules/module-scope.decorator.js';
-import { CreateUserDto, GrantRoleDto, SetStatusDto, UserSearchDto } from './dto.js';
+import { CreateUserDto, GrantRoleDto, SetStatusDto, SetVerifiedDto, UserSearchDto } from './dto.js';
 import { RolesService } from './roles.service.js';
 import { UsersService } from './users.service.js';
 
@@ -88,6 +88,18 @@ export class AdminUsersController {
     @ReqMeta() meta: RequestMeta,
   ) {
     return this.users.setStatus(id, body.status, actor.userId, body.reason ?? null, meta);
+  }
+
+  @RequirePermission(corePermissions.userManage)
+  @Patch(':id/verification')
+  async setVerified(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetVerifiedDto,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    await this.users.setVerified(id, body.verified, actor.userId, meta);
+    return this.users.findById(id);
   }
 
   @RequirePermission(corePermissions.roleAssign)

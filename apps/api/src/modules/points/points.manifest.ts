@@ -201,7 +201,13 @@ export const pointsManifest = defineModule({
   tables: ['points_ledger'],
   events: {
     emits: ['points.awarded'],
-    handles: ['intro.accepted', 'intro.confirmed', 'testimonial.approved', 'user.profile_updated'],
+    handles: [
+      'intro.accepted',
+      'intro.confirmed',
+      'testimonial.approved',
+      'user.profile_updated',
+      'report.resolved',
+    ],
   },
   messageTemplates: [
     {

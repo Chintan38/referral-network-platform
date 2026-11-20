@@ -174,7 +174,10 @@ export function validateManifest(manifest: ModuleManifest): string[] {
       errors.push(`ui "${ext.id}" uses undeclared permission "${ext.permission}"`);
     }
     const navigational =
-      ext.slot === 'menu' || ext.slot === 'adminPage' || ext.slot === 'settingsPage';
+      ext.slot === 'menu' ||
+      ext.slot === 'adminPage' ||
+      ext.slot === 'superAdminPage' ||
+      ext.slot === 'settingsPage';
     if (navigational && !ext.href) errors.push(`ui "${ext.id}" needs an href`);
     if (!navigational && !ext.component) errors.push(`ui "${ext.id}" needs a component`);
   }

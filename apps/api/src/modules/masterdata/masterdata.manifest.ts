@@ -11,7 +11,7 @@ const P = masterDataPermissions;
 export const masterDataManifest = defineModule({
   key: MASTERDATA_MODULE_KEY,
   name: 'Master data',
-  version: '0.3.0',
+  version: '0.4.0',
   description:
     'Companies with aliases and fuzzy matching, industries, departments, seniority levels, cities, business categories, business groups with cities, chapters and logos, group memberships (verified by admins), member companies with logos and member categories.',
   kind: 'module',
@@ -78,6 +78,54 @@ export const masterDataManifest = defineModule({
         'Add a group membership (verified later by an admin); an unlisted chapter is added with it',
     },
     { method: 'DELETE', path: '/me/memberships/:id', description: 'Remove a group membership' },
+    {
+      method: 'GET',
+      path: '/admin/master/companies',
+      permission: P.manage,
+      description: 'Companies with aliases and member counts (?q=&unverified=)',
+    },
+    {
+      method: 'GET',
+      path: '/admin/master/companies/:id',
+      permission: P.manage,
+      description: 'One company',
+    },
+    {
+      method: 'PATCH',
+      path: '/admin/master/companies/:id',
+      permission: P.manage,
+      description: 'Edit or verify a company',
+    },
+    {
+      method: 'DELETE',
+      path: '/admin/master/companies/:id/aliases/:aliasId',
+      permission: P.manage,
+      description: 'Remove an alias',
+    },
+    {
+      method: 'POST',
+      path: '/admin/master/companies/:id/merge',
+      permission: P.manage,
+      description: 'Merge a duplicate company into another',
+    },
+    {
+      method: 'POST',
+      path: '/admin/master/lookups/:kind',
+      permission: P.manage,
+      description: 'Add an industry, department, seniority level, city or business category',
+    },
+    {
+      method: 'PATCH',
+      path: '/admin/master/lookups/:kind/:id',
+      permission: P.manage,
+      description: 'Rename a lookup entry',
+    },
+    {
+      method: 'DELETE',
+      path: '/admin/master/lookups/:kind/:id',
+      permission: P.manage,
+      description: 'Remove a lookup entry from new choices',
+    },
     {
       method: 'POST',
       path: '/admin/master/companies',
@@ -146,6 +194,24 @@ export const masterDataManifest = defineModule({
     },
   ],
   ui: [
+    {
+      id: 'masterdata.companies',
+      slot: 'adminPage',
+      label: 'Companies',
+      href: '/admin/companies',
+      icon: 'building',
+      permission: P.manage,
+      order: 15,
+    },
+    {
+      id: 'masterdata.lists',
+      slot: 'adminPage',
+      label: 'Lists',
+      href: '/admin/lists',
+      icon: 'list',
+      permission: P.manage,
+      order: 16,
+    },
     {
       id: 'masterdata.groups',
       slot: 'adminPage',

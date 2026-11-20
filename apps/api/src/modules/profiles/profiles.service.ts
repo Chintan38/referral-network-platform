@@ -165,6 +165,7 @@ export class ProfilesService implements ProfileDirectory {
       badges: badges.get(userId) ?? [],
       socialLinks: isMe || connected ? links : links.filter((link) => link.visibility === 'PUBLIC'),
       stats: { ...EMPTY_MEMBER_STATS, ...stats.get(userId), points: mine.points },
+      verified: profile.verified,
       level: mine.level,
       achievements,
       rating: ratings.get(userId) ?? { count: 0, average: null },
@@ -355,10 +356,11 @@ export class ProfilesService implements ProfileDirectory {
   }
 
   private async cards(ids: string[], points: Map<string, PointsSummary>): Promise<MemberCard[]> {
-    const [summaries, categories, badges] = await Promise.all([
+    const [summaries, categories, badges, profiles] = await Promise.all([
       this.summaries(ids),
       this.masterData.categoriesOf(ids),
       this.masterData.badges(ids),
+      this.users.profiles(ids),
     ]);
     return ids.flatMap((id) => {
       const summary = summaries.get(id);
@@ -371,6 +373,7 @@ export class ProfilesService implements ProfileDirectory {
           badges: (badges.get(id) ?? []).filter((badge) => badge.verified),
           points: p.points,
           level: p.level,
+          verified: profiles.get(id)?.verified ?? false,
         },
       ];
     });

@@ -1,0 +1,239 @@
+{
+  "sortOrder": 14,
+  "featured": false,
+  "theme": {
+    "schemaVersion": 1,
+    "meta": {
+      "id": "doctor-clinic",
+      "name": "Doctor and Clinic",
+      "category": "service",
+      "tags": ["health", "clinic", "appointments"],
+      "description": "Calm teal with appointment booking right after your details.",
+      "previewImage": null,
+      "tier": "free",
+      "version": "1.0.0",
+      "author": "Platform team"
+    },
+    "tokens": {
+      "colors": {
+        "primary": "#0d9488",
+        "secondary": "#0369a1",
+        "accent": "#f97316",
+        "background": "#f0fdfa",
+        "surface": "#ffffff",
+        "text": "#0b2b28",
+        "muted": "#4d6b67"
+      },
+      "gradients": {},
+      "fonts": {
+        "heading": "Nunito",
+        "body": "Nunito"
+      },
+      "fontSizes": {
+        "base": 16,
+        "heading": 30
+      },
+      "radius": {
+        "card": 20,
+        "button": 999
+      },
+      "shadow": "soft",
+      "spacing": "comfortable",
+      "buttonStyle": "pill"
+    },
+    "layout": {
+      "type": "stacked",
+      "sections": [
+        {
+          "id": "header",
+          "visible": true
+        },
+        {
+          "id": "contact",
+          "visible": true
+        },
+        {
+          "id": "appointment",
+          "visible": true
+        },
+        {
+          "id": "services",
+          "visible": true
+        },
+        {
+          "id": "about",
+          "visible": true
+        },
+        {
+          "id": "testimonials",
+          "visible": true
+        },
+        {
+          "id": "payment",
+          "visible": true
+        },
+        {
+          "id": "products",
+          "visible": true
+        },
+        {
+          "id": "gallery",
+          "visible": true
+        },
+        {
+          "id": "video",
+          "visible": true
+        },
+        {
+          "id": "badges",
+          "visible": true
+        },
+        {
+          "id": "social",
+          "visible": true
+        },
+        {
+          "id": "leadForm",
+          "visible": true
+        },
+        {
+          "id": "qr",
+          "visible": true
+        }
+      ]
+    },
+    "header": {
+      "cover": {
+        "type": "gradient",
+        "value": "linear-gradient(135deg, #0d9488, #0369a1)"
+      },
+      "logoPosition": "top-right",
+      "avatarShape": "circle",
+      "bannerHeight": "medium",
+      "overlay": {
+        "color": "#000000",
+        "opacity": 0.0
+      },
+      "align": "center"
+    },
+    "background": {
+      "type": "solid",
+      "color": "#f0fdfa",
+      "speed": "medium"
+    },
+    "effects": {
+      "tilt": 0,
+      "parallax": 0,
+      "glass": 0,
+      "flip": false,
+      "rotate": 0,
+      "floatingDepth": 0,
+      "hover": "lift",
+      "scroll": "fade"
+    },
+    "components": {
+      "serviceCard": "icon",
+      "gallery": "grid",
+      "testimonials": "slider",
+      "icons": "duotone"
+    },
+    "three": null,
+    "custom": null
+  },
+  "demo": {
+    "displayName": "Dr. Priya Desai",
+    "designation": "MD, Consultant Physician",
+    "companyName": "Desai Family Clinic",
+    "tagline": "Gentle, evidence-based care for the whole family.",
+    "about": "Diabetes, thyroid and preventive health check-ups. Morning and evening OPD, teleconsultation available.",
+    "services": [
+      {
+        "title": "General consultation",
+        "price": "₹600"
+      },
+      {
+        "title": "Diabetes and thyroid clinic"
+      },
+      {
+        "title": "Annual health check-up",
+        "price": "₹2,499"
+      },
+      {
+        "title": "Teleconsultation",
+        "price": "₹500"
+      }
+    ],
+    "products": [],
+    "photoFileId": "00000000-0000-4000-8000-000000000001",
+    "logoFileId": "00000000-0000-4000-8000-000000000002",
+    "coverFileId": "00000000-0000-4000-8000-000000000003",
+    "contact": {
+      "phone": "+91 98250 12345",
+      "whatsapp": "+91 98250 12345",
+      "email": "hello@desaifamilyclinic.example",
+      "address": "204, Synergy Tower, Alkapuri, Vadodara 390007",
+      "mapsUrl": "https://maps.google.com/?q=Alkapuri+Vadodara",
+      "website": "https://desaifamilyclinic.example"
+    },
+    "gallery": [
+      {
+        "fileId": "00000000-0000-4000-8000-000000000010",
+        "caption": "Our work"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000011",
+        "caption": "The team"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000012",
+        "caption": "Happy clients"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000013",
+        "caption": "Behind the scenes"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000014",
+        "caption": "Awards"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000015",
+        "caption": "Our office"
+      }
+    ],
+    "videoUrl": "https://www.youtube.com/watch?v=ysz5S6PUM-U",
+    "social": [
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/"
+      }
+    ],
+    "payment": {
+      "upiId": "demo@upi",
+      "payeeName": "Desai Family Clinic"
+    },
+    "leadForm": {
+      "enabled": true
+    },
+    "appointment": {
+      "enabled": true,
+      "days": [1, 2, 3, 4, 5, 6],
+      "start": "10:00",
+      "end": "18:00",
+      "slotMinutes": 30
+    },
+    "show": {
+      "badges": true,
+      "level": true,
+      "testimonials": true
+    }
+  }
+}

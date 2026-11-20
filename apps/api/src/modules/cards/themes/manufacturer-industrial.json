@@ -1,0 +1,255 @@
+{
+  "sortOrder": 16,
+  "featured": false,
+  "theme": {
+    "schemaVersion": 1,
+    "meta": {
+      "id": "manufacturer-industrial",
+      "name": "Manufacturer and Industrial",
+      "category": "service",
+      "tags": ["industrial", "catalog", "products"],
+      "description": "Steel grey and safety orange with your products and catalogue up front.",
+      "previewImage": null,
+      "tier": "free",
+      "version": "1.0.0",
+      "author": "Platform team"
+    },
+    "tokens": {
+      "colors": {
+        "primary": "#ea580c",
+        "secondary": "#334155",
+        "accent": "#facc15",
+        "background": "#f1f5f9",
+        "surface": "#ffffff",
+        "text": "#0f172a",
+        "muted": "#5b6573"
+      },
+      "gradients": {},
+      "fonts": {
+        "heading": "Barlow",
+        "body": "Inter"
+      },
+      "fontSizes": {
+        "base": 16,
+        "heading": 30
+      },
+      "radius": {
+        "card": 6,
+        "button": 4
+      },
+      "shadow": "medium",
+      "spacing": "comfortable",
+      "buttonStyle": "filled"
+    },
+    "layout": {
+      "type": "bento",
+      "sections": [
+        {
+          "id": "header",
+          "visible": true
+        },
+        {
+          "id": "contact",
+          "visible": true
+        },
+        {
+          "id": "products",
+          "visible": true
+        },
+        {
+          "id": "services",
+          "visible": true
+        },
+        {
+          "id": "gallery",
+          "visible": true
+        },
+        {
+          "id": "about",
+          "visible": true
+        },
+        {
+          "id": "leadForm",
+          "visible": true
+        },
+        {
+          "id": "video",
+          "visible": true
+        },
+        {
+          "id": "testimonials",
+          "visible": true
+        },
+        {
+          "id": "badges",
+          "visible": true
+        },
+        {
+          "id": "social",
+          "visible": true
+        },
+        {
+          "id": "payment",
+          "visible": true
+        },
+        {
+          "id": "appointment",
+          "visible": true
+        },
+        {
+          "id": "qr",
+          "visible": true
+        }
+      ]
+    },
+    "header": {
+      "cover": {
+        "type": "gradient",
+        "value": "linear-gradient(135deg, #ea580c, #334155)"
+      },
+      "logoPosition": "top-right",
+      "avatarShape": "circle",
+      "bannerHeight": "medium",
+      "overlay": {
+        "color": "#000000",
+        "opacity": 0.0
+      },
+      "align": "center"
+    },
+    "background": {
+      "type": "pattern",
+      "pattern": "grid",
+      "colors": ["#f1f5f9", "#e2e8f0"],
+      "speed": "medium"
+    },
+    "effects": {
+      "tilt": 0,
+      "parallax": 0,
+      "glass": 0,
+      "flip": false,
+      "rotate": 0,
+      "floatingDepth": 0,
+      "hover": "lift",
+      "scroll": "fade"
+    },
+    "components": {
+      "serviceCard": "numbered",
+      "gallery": "grid",
+      "testimonials": "slider",
+      "icons": "line"
+    },
+    "three": null,
+    "custom": null
+  },
+  "demo": {
+    "displayName": "Suresh Iyer",
+    "designation": "CEO",
+    "companyName": "Iyer Precision Castings",
+    "tagline": "Investment castings for valves, pumps and automotive.",
+    "about": "ISO 9001 and IATF certified foundry. 0.1 kg to 40 kg castings in stainless, alloy and carbon steel.",
+    "services": [
+      {
+        "title": "Investment casting"
+      },
+      {
+        "title": "CNC machining"
+      },
+      {
+        "title": "Heat treatment and testing"
+      }
+    ],
+    "products": [
+      {
+        "title": "Valve bodies",
+        "description": "CF8, CF8M, WCB",
+        "imageFileId": "00000000-0000-4000-8000-000000000020"
+      },
+      {
+        "title": "Pump impellers",
+        "description": "Up to 350 mm",
+        "imageFileId": "00000000-0000-4000-8000-000000000021"
+      },
+      {
+        "title": "Automotive brackets",
+        "description": "PPAP level 3",
+        "imageFileId": "00000000-0000-4000-8000-000000000022"
+      },
+      {
+        "title": "Custom castings",
+        "description": "Send your drawing",
+        "imageFileId": "00000000-0000-4000-8000-000000000023"
+      }
+    ],
+    "photoFileId": "00000000-0000-4000-8000-000000000001",
+    "logoFileId": "00000000-0000-4000-8000-000000000002",
+    "coverFileId": "00000000-0000-4000-8000-000000000003",
+    "contact": {
+      "phone": "+91 98250 12345",
+      "whatsapp": "+91 98250 12345",
+      "email": "hello@iyerprecisioncastings.example",
+      "address": "204, Synergy Tower, Alkapuri, Vadodara 390007",
+      "mapsUrl": "https://maps.google.com/?q=Alkapuri+Vadodara",
+      "website": "https://iyerprecisioncastings.example"
+    },
+    "gallery": [
+      {
+        "fileId": "00000000-0000-4000-8000-000000000010",
+        "caption": "Our work"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000011",
+        "caption": "The team"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000012",
+        "caption": "Happy clients"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000013",
+        "caption": "Behind the scenes"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000014",
+        "caption": "Awards"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000015",
+        "caption": "Our office"
+      }
+    ],
+    "videoUrl": "https://www.youtube.com/watch?v=ysz5S6PUM-U",
+    "social": [
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/"
+      }
+    ],
+    "payment": {
+      "upiId": "demo@upi",
+      "payeeName": "Iyer Precision Castings"
+    },
+    "leadForm": {
+      "enabled": true
+    },
+    "appointment": {
+      "enabled": true,
+      "days": [1, 2, 3, 4, 5, 6],
+      "start": "10:00",
+      "end": "18:00",
+      "slotMinutes": 30
+    },
+    "show": {
+      "badges": true,
+      "level": true,
+      "testimonials": true
+    }
+  }
+}

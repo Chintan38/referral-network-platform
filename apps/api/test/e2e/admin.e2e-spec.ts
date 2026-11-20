@@ -295,6 +295,7 @@ describe('Administration', () => {
       leaderboardOptOut: false,
       emailNotifications: true,
       photoFileId: null,
+      verifiedAt: null,
     });
     await ctx.http.patch('/v1/me/profile').set(as(member)).send({ locale: 'xx' }).expect(400);
 

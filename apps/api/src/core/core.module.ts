@@ -18,6 +18,7 @@ import { OutboxRelay } from './events/outbox-relay.service.js';
 import { HealthController } from './health/health.controller.js';
 import { AllExceptionsFilter } from './http/all-exceptions.filter.js';
 import { ModuleEnabledGuard } from './modules/module-enabled.guard.js';
+import { ModerationRegistry } from './moderation/moderation.registry.js';
 import { ModuleRegistry } from './modules/module-registry.service.js';
 import { ModuleSyncService } from './modules/module-sync.service.js';
 import { ModulesController } from './modules/modules.controller.js';
@@ -71,6 +72,7 @@ const exported = [
   NotificationsService,
   MessageTemplatesService,
   FilesService,
+  ModerationRegistry,
 ];
 
 /**
@@ -135,6 +137,7 @@ export class CoreModule {
         RateLimiter,
         UsersService,
         PersonalDataRegistry,
+        ModerationRegistry,
         RolesService,
         NotificationChannelRegistry,
         InAppChannel,

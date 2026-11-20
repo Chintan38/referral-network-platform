@@ -71,6 +71,14 @@ model User {
   testimonialsReceived      Testimonial[]       @relation("TestimonialSubject")
   // Back-relation for the groups module.
   groupAnnouncements        GroupAnnouncement[] @relation("GroupAnnouncementAuthor")
+  // Back-relations for the admin module.
+  reportsFiled              Report[]            @relation("ReportReporter")
+  supportTickets            SupportTicket[]     @relation("SupportTicketUser")
+  supportMessages           SupportMessage[]    @relation("SupportMessageAuthor")
+  // Back-relations for the cards module.
+  cards                     Card[]              @relation("CardOwner")
+  userThemes                UserTheme[]         @relation("UserThemeOwner")
+  cardOrders                CardOrder[]         @relation("CardOrderUser")
 
   @@index([status])
   @@map("users")
@@ -93,6 +101,9 @@ model Profile {
   emailNotifications Boolean   @default(true) @map("email_notifications")
   /// Profile photo in file storage (served at /v1/files/:id).
   photoFileId        String?   @map("photo_file_id") @db.Uuid
+  /// Set when an admin verified the member (identity, business or GST checked).
+  verifiedAt         DateTime? @map("verified_at") @db.Timestamptz(3)
+  verifiedById       String?   @map("verified_by_id") @db.Uuid
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(3)

@@ -256,6 +256,48 @@ export class TestimonialsService implements TestimonialsReader {
     return this.views([row]).then((views) => views[0]!);
   }
 
+  /** What moderators see: the text and rating, with the author responsible for it. */
+  async moderationItem(id: string) {
+    const row = (await this.db.testimonial.findUnique({ where: { id }, select })) as Row | null;
+    if (!row) return null;
+    const people = await this.directory.summaries([row.subjectId]);
+    return {
+      ownerId: row.authorId,
+      title: `${row.rating} stars about ${people.get(row.subjectId)?.name ?? 'a member'}`,
+      text: row.text,
+      href: row.status === 'APPROVED' ? `/people/${row.subjectId}` : null,
+      visible: row.status !== 'REJECTED',
+    };
+  }
+
+  /** Moderation: removes the testimonial from the profile and the home page. */
+  async hide(id: string): Promise<void> {
+    await this.db.testimonial.updateMany({
+      where: { id },
+      data: { status: 'REJECTED', featured: false },
+    });
+  }
+
+  async recentApprovedIds(limit: number): Promise<string[]> {
+    const rows = await this.db.testimonial.findMany({
+      where: { status: 'APPROVED' },
+      orderBy: { approvedAt: 'desc' },
+      take: limit,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  async approvedFor(
+    userId: string,
+    limit: number,
+  ): Promise<Array<{ rating: number; text: string; authorName: string }>> {
+    const { items } = await this.about(userId);
+    return items
+      .slice(0, limit)
+      .map((t) => ({ rating: t.rating, text: t.text, authorName: t.author.name }));
+  }
+
   async ratings(userIds: string[]): Promise<Map<string, RatingSummary>> {
     const ids = [...new Set(userIds)];
     const groups =

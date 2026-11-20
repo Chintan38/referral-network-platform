@@ -20,6 +20,7 @@ import {
   PublicNetworkController,
 } from './network.controller.js';
 import { NetworkHandlers } from './network.handlers.js';
+import { NetworkModeration } from './network.moderation.js';
 import { networkManifest } from './network.manifest.js';
 import { NetworkNotifier } from './network.notifier.js';
 import { NetworkViews } from './network.views.js';
@@ -48,6 +49,7 @@ import { NetworkViews } from './network.views.js';
     MagicAskService,
     NetworkRelationsService,
     NetworkHandlers,
+    NetworkModeration,
     { provide: NETWORK_RELATIONS, useExisting: NetworkRelationsService },
   ],
   exports: [NETWORK_RELATIONS],

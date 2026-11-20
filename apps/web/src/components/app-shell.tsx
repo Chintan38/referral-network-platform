@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Dialog } from 'radix-ui';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AnnouncementBanner } from './announcement-banner';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { api } from '@/lib/api-client';
@@ -110,6 +111,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         pathname={pathname}
         onNavigate={onNavigate}
       />
+      <NavSection
+        title="Super Admin"
+        items={extensions.slots.superAdminPage ?? []}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
     </nav>
   );
 
@@ -196,6 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               profile in the meantime.
             </Alert>
           ) : null}
+          <AnnouncementBanner />
           {children}
         </main>
       </div>

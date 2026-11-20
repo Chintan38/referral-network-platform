@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react';
 import { PersonLine } from '@/components/network-bits';
 import { PageHeader } from '@/components/page-header';
 import { Avatar } from '@/components/people-bits';
+import { ReportButton } from '@/components/report-button';
 import { ErrorState, LoadingList, Panel } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -173,6 +174,12 @@ export default function ListedContactPage() {
         <p className="text-[15px]">
           <PersonLine person={data.via} /> knows {data.name}.
         </p>
+        <ReportButton
+          targetType="BROWSE_LISTING"
+          targetId={data.id}
+          what="this listing"
+          className="ml-auto"
+        />
       </div>
       <div className="space-y-4">
         <ConnectStep memberId={data.via.userId} memberName={data.via.name} />

@@ -1,0 +1,246 @@
+{
+  "sortOrder": 2,
+  "featured": false,
+  "theme": {
+    "schemaVersion": 1,
+    "meta": {
+      "id": "minimal-white",
+      "name": "Minimal White",
+      "category": "general",
+      "tags": ["minimal", "link-list", "monochrome"],
+      "description": "Black on white with big tap-friendly links, like a link-in-bio page.",
+      "previewImage": null,
+      "tier": "free",
+      "version": "1.0.0",
+      "author": "Platform team"
+    },
+    "tokens": {
+      "colors": {
+        "primary": "#111111",
+        "secondary": "#444444",
+        "accent": "#111111",
+        "background": "#ffffff",
+        "surface": "#ffffff",
+        "text": "#111111",
+        "muted": "#6b6b6b"
+      },
+      "gradients": {},
+      "fonts": {
+        "heading": "Inter",
+        "body": "Inter"
+      },
+      "fontSizes": {
+        "base": 16,
+        "heading": 30
+      },
+      "radius": {
+        "card": 12,
+        "button": 999
+      },
+      "shadow": "none",
+      "spacing": "comfortable",
+      "buttonStyle": "outline"
+    },
+    "layout": {
+      "type": "link-list",
+      "sections": [
+        {
+          "id": "header",
+          "visible": true
+        },
+        {
+          "id": "contact",
+          "visible": true
+        },
+        {
+          "id": "social",
+          "visible": true
+        },
+        {
+          "id": "services",
+          "visible": true
+        },
+        {
+          "id": "products",
+          "visible": true
+        },
+        {
+          "id": "gallery",
+          "visible": true
+        },
+        {
+          "id": "video",
+          "visible": true
+        },
+        {
+          "id": "payment",
+          "visible": true
+        },
+        {
+          "id": "qr",
+          "visible": true
+        },
+        {
+          "id": "about",
+          "visible": true
+        },
+        {
+          "id": "testimonials",
+          "visible": false
+        },
+        {
+          "id": "badges",
+          "visible": true
+        },
+        {
+          "id": "leadForm",
+          "visible": true
+        },
+        {
+          "id": "appointment",
+          "visible": true
+        }
+      ]
+    },
+    "header": {
+      "cover": {
+        "type": "none"
+      },
+      "logoPosition": "hidden",
+      "avatarShape": "circle",
+      "bannerHeight": "none",
+      "overlay": {
+        "color": "#000000",
+        "opacity": 0.0
+      },
+      "align": "center"
+    },
+    "background": {
+      "type": "solid",
+      "color": "#ffffff",
+      "speed": "medium"
+    },
+    "effects": {
+      "tilt": 0,
+      "parallax": 0,
+      "glass": 0,
+      "flip": false,
+      "rotate": 0,
+      "floatingDepth": 0,
+      "hover": "scale",
+      "scroll": "none"
+    },
+    "components": {
+      "serviceCard": "card",
+      "gallery": "grid",
+      "testimonials": "slider",
+      "icons": "line"
+    },
+    "three": null,
+    "custom": null
+  },
+  "demo": {
+    "displayName": "Asha Mehta",
+    "designation": "Founder and Managing Director",
+    "companyName": "Mehta Exports",
+    "tagline": "Packaging that travels well, from Vadodara to the world.",
+    "about": "We design and export corrugated and moulded packaging for engineering and food companies. 18 years, 400+ clients, delivery in 7 days.",
+    "services": [
+      {
+        "title": "Export packaging",
+        "description": "Crates and cartons that meet ISPM-15."
+      },
+      {
+        "title": "Custom printing",
+        "description": "Brand colours on every box."
+      },
+      {
+        "title": "Warehousing",
+        "description": "Store, kit and ship from our GIDC unit."
+      }
+    ],
+    "products": [
+      {
+        "title": "5-ply export carton",
+        "price": "From ₹38",
+        "imageFileId": "00000000-0000-4000-8000-000000000020"
+      },
+      {
+        "title": "Moulded pulp tray",
+        "price": "From ₹6",
+        "imageFileId": "00000000-0000-4000-8000-000000000021"
+      }
+    ],
+    "photoFileId": "00000000-0000-4000-8000-000000000001",
+    "logoFileId": "00000000-0000-4000-8000-000000000002",
+    "coverFileId": "00000000-0000-4000-8000-000000000003",
+    "contact": {
+      "phone": "+91 98250 12345",
+      "whatsapp": "+91 98250 12345",
+      "email": "hello@mehtaexports.example",
+      "address": "204, Synergy Tower, Alkapuri, Vadodara 390007",
+      "mapsUrl": "https://maps.google.com/?q=Alkapuri+Vadodara",
+      "website": "https://mehtaexports.example"
+    },
+    "gallery": [
+      {
+        "fileId": "00000000-0000-4000-8000-000000000010",
+        "caption": "Our work"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000011",
+        "caption": "The team"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000012",
+        "caption": "Happy clients"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000013",
+        "caption": "Behind the scenes"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000014",
+        "caption": "Awards"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000015",
+        "caption": "Our office"
+      }
+    ],
+    "videoUrl": "https://www.youtube.com/watch?v=ysz5S6PUM-U",
+    "social": [
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/"
+      }
+    ],
+    "payment": {
+      "upiId": "demo@upi",
+      "payeeName": "Mehta Exports"
+    },
+    "leadForm": {
+      "enabled": true
+    },
+    "appointment": {
+      "enabled": true,
+      "days": [1, 2, 3, 4, 5, 6],
+      "start": "10:00",
+      "end": "18:00",
+      "slotMinutes": 30
+    },
+    "show": {
+      "badges": true,
+      "level": true,
+      "testimonials": true
+    }
+  }
+}

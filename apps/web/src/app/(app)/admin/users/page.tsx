@@ -136,7 +136,7 @@ function UsersAdmin() {
     <>
       <PageHeader
         title="Users"
-        description="Approve new members, block accounts and manage administrator roles."
+        description="Approve new members, verify them after checking their identity or GST, block accounts and manage administrator roles."
       />
       {can('user.create') ? <CreateUserForm onCreated={() => void reload()} /> : null}
 
@@ -198,6 +198,11 @@ function UsersAdmin() {
                   </Td>
                   <Td>
                     <Badge tone={STATUS_TONE[user.status]}>{STATUS_LABEL[user.status]}</Badge>
+                    {user.profile?.verifiedAt ? (
+                      <Badge tone="success" className="ml-1">
+                        Verified
+                      </Badge>
+                    ) : null}
                   </Td>
                   <Td>
                     <div className="flex flex-wrap gap-1">
@@ -221,6 +226,21 @@ function UsersAdmin() {
                   <Td className="text-sm text-muted">{formatDateTime(user.lastLoginAt)}</Td>
                   <Td>
                     <div className="flex flex-wrap justify-end gap-2">
+                      {can('user.manage') && !self ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            void act(() =>
+                              api.patch(`/v1/admin/users/${user.id}/verification`, {
+                                verified: !user.profile?.verifiedAt,
+                              }),
+                            )
+                          }
+                        >
+                          {user.profile?.verifiedAt ? 'Remove verification' : 'Verify'}
+                        </Button>
+                      ) : null}
                       {can('user.manage') && !self && user.status === 'PENDING_APPROVAL' ? (
                         <Button size="sm" onClick={() => void setUserStatus(user, 'ACTIVE')}>
                           Approve

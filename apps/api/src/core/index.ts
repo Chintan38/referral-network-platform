@@ -13,12 +13,18 @@ export {
   type AuthUser,
 } from './authz/decorators.js';
 export { CryptoService } from './crypto/crypto.service.js';
+export { DB_NULL } from './database/json.js';
 export type { Db, DbOrTx, Tx } from './database/prisma.js';
 export { EventBus } from './events/event-bus.service.js';
 export { HandlesEvent } from './events/handles-event.decorator.js';
 export { ApiError } from './http/api-error.js';
 export { pageArgs, PageQueryDto, type Paginated } from './http/pagination.js';
 export { ReqMeta, readRequestMeta, type RequestMeta } from './http/request-meta.js';
+export {
+  ModerationRegistry,
+  type ModerationItem,
+  type ModerationTarget,
+} from './moderation/moderation.registry.js';
 export { ModuleRegistry } from './modules/module-registry.service.js';
 export { ModuleScope } from './modules/module-scope.decorator.js';
 export { NotificationChannelRegistry } from './notifications/notification-channel.registry.js';

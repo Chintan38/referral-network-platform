@@ -1,4 +1,3 @@
-
 Phase 1: Foundation and email OTP login
 Phase 1. Create the monorepo (apps/web, apps/api, packages/shared, packages/plugin-sdk), build every feature as an independent module with a manifest, build the module registry, event bus, UI extension slots and the Super Admin module manager (enable or disable modules), include an example hello-world plugin that adds a menu item and a dashboard widget, docker-compose with Postgres, Redis and MinIO, environment handling, Prisma schema and migrations for identity and access (users, profiles, roles, permissions, role_permissions, user_roles, sessions, otp_codes, audit_logs, settings) and master data (companies, company_aliases, industries, departments, seniority_levels, cities, business_groups, group_cities, group_chapters, memberships, user_companies). Implement email OTP register and login (no mobile OTP), JWT plus rotating refresh cookie, permission guard, audit logging, a seed script that creates the first Super Admin from env variables, and tests.
 
@@ -22,6 +21,7 @@ Tables: cards, card_templates (themes), user_themes (a user's saved custom copy 
 
 B. THEME ENGINE (core requirement)
 Every theme is a JSON file validated by a schema (zod), versioned, and rendered by ONE card renderer. No theme has its own hard-coded page. A theme JSON has these parts:
+
 1. meta: id, name, category (general, 3d, service), tags, preview image, free or premium, version, author.
 2. tokens: colour palette (primary, secondary, accent, background, surface, text, muted), gradients, fonts (heading, body, from Google Fonts), font sizes, border radius, shadows, spacing, button style (filled, outline, pill, glass, 3D).
 3. layout: section order and visibility (header, about, contact buttons, services, products, gallery, video, testimonials, badges, social links, lead form, appointment, QR), and layout type (stacked, split, bento grid, tabs, story style, link-list).
@@ -59,6 +59,7 @@ Create analytics_events (id, owner_user_id, event_type, entity_type, entity_id, 
 Roll events up with BullMQ jobs into daily_stats (owner_user_id, date, metric, value, dimension) so dashboards load fast. Cache dashboard queries in Redis.
 
 B. USER DASHBOARD (graphs, charts and data, mobile-first)
+
 1. Top KPI cards with change versus the previous period: card views, contact actions, inquiries, appointments, referrals, points.
 2. Card performance: line chart of views over time (7, 30, 90 days and custom range), bar chart of contact actions (call, WhatsApp, SMS, email, directions, save contact), donut chart of traffic source (NFC, QR, link, WhatsApp share, search), device split, top cities, and a funnel (views, contact actions, inquiries, appointments).
 3. Inquiries and communication: table of inquiries with status (new, contacted, closed), search, filter and CSV export; call and message counts; appointments list; chat messages sent and received; average response time.
@@ -67,7 +68,7 @@ B. USER DASHBOARD (graphs, charts and data, mobile-first)
 6. Points: total and monthly points, points history line chart, level progress bar to the next level, rank in city and in group, points by activity type (donut), and a how-to-earn-more panel.
 7. Network: connections added, asks posted, match rate, profile completeness.
 8. Smart insights: best day and time to share the card, suggested actions, and goals the user can set (for example 50 views a month).
-Controls: date range, compare with previous period, export CSV and PDF, and an optional weekly email report. Include empty states, loading skeletons and a refresh every 60 seconds. Use Recharts.
+   Controls: date range, compare with previous period, export CSV and PDF, and an optional weekly email report. Include empty states, loading skeletons and a refresh every 60 seconds. Use Recharts.
 
 C. ADMIN AND SUPER ADMIN DASHBOARDS
 Admin: user growth, active users (daily and monthly), asks, match rate, introduction success rate, moderation queue size, theme usage, NFC orders by status, city and group leaderboards, and group or chapter-wise reports with filters. Super Admin adds: revenue by plan, card, NFC and ads, subscriptions and churn, ads performance (impressions, clicks, click-through rate), and exportable reports. Admins only see aggregates and never see Give contact details.

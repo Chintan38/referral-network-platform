@@ -115,6 +115,8 @@ export interface PersonProfileView extends PersonSummary {
   badges: GroupBadge[];
   socialLinks: SocialLink[];
   stats: MemberStats;
+  /** An admin verified this member. */
+  verified: boolean;
   level: Level;
   achievements: Achievement[];
   rating: RatingSummary;
@@ -130,6 +132,7 @@ export interface MemberCard extends PersonSummary {
   badges: GroupBadge[];
   points: number;
   level: Level;
+  verified: boolean;
 }
 
 /** GET /v1/people */

@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
@@ -30,18 +31,25 @@ import {
 import {
   AddAliasDto,
   AddMyCompanyDto,
+  CompanyAdminQueryDto,
   CompanySearchQueryDto,
   CreateCategoryDto,
   CreateChapterDto,
   CreateCompanyDto,
   CreateGroupDto,
+  LookupInputDto,
+  LookupKindParam,
+  LookupRenameDto,
+  MergeCompanyDto,
   MembershipReviewQueryDto,
   RequestMembershipDto,
   ReviewMembershipDto,
   SetCategoriesDto,
   SuggestCompanyDto,
+  UpdateCompanyDto,
   UpdateMyCompanyDto,
 } from './dto.js';
+import { CompanyAdminService } from './company-admin.service.js';
 import { MASTERDATA_MODULE_KEY, masterDataPermissions } from './masterdata.manifest.js';
 import { MasterDataReaderService } from './masterdata.reader.js';
 import { MasterDataService } from './masterdata.service.js';
@@ -217,7 +225,90 @@ export class AdminMasterDataController {
     private readonly mine: MyMasterDataService,
     private readonly reader: MasterDataReaderService,
     private readonly files: FilesService,
+    private readonly companies: CompanyAdminService,
   ) {}
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Get('companies')
+  listCompanies(@Query() query: CompanyAdminQueryDto) {
+    return this.companies.list(query);
+  }
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Get('companies/:id')
+  company(@Param('id', ParseUUIDPipe) id: string) {
+    return this.companies.get(id);
+  }
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Patch('companies/:id')
+  updateCompany(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCompanyDto,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.companies.update(id, body, actor.userId, meta);
+  }
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Delete('companies/:id/aliases/:aliasId')
+  removeAlias(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('aliasId', ParseUUIDPipe) aliasId: string,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.companies.removeAlias(id, aliasId, actor.userId, meta);
+  }
+
+  /** Merges this company (the duplicate) into another one. */
+  @RequirePermission(masterDataPermissions.manage)
+  @Post('companies/:id/merge')
+  @HttpCode(HttpStatus.OK)
+  merge(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: MergeCompanyDto,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.companies.merge(id, body.intoId, actor.userId, meta);
+  }
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Post('lookups/:kind')
+  createLookup(
+    @Param() params: LookupKindParam,
+    @Body() body: LookupInputDto,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.companies.createLookup(params.kind, body, actor.userId, meta);
+  }
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Patch('lookups/:kind/:id')
+  renameLookup(
+    @Param() params: LookupKindParam,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: LookupRenameDto,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.companies.renameLookup(params.kind, id, body, actor.userId, meta);
+  }
+
+  @RequirePermission(masterDataPermissions.manage)
+  @Delete('lookups/:kind/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeLookup(
+    @Param() params: LookupKindParam,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthUser,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    await this.companies.removeLookup(params.kind, id, actor.userId, meta);
+  }
 
   @RequirePermission(masterDataPermissions.manage)
   @Post('companies')

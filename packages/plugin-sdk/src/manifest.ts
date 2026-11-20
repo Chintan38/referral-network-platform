@@ -89,6 +89,7 @@ export const EXTENSION_SLOTS = [
   'profileTab',
   'cardSection',
   'adminPage',
+  'superAdminPage',
   'settingsPage',
 ] as const;
 export type ExtensionSlot = (typeof EXTENSION_SLOTS)[number];

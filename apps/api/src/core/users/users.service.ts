@@ -23,6 +23,8 @@ export interface RegisterOptions {
 export interface UserSearch extends PageQueryDto {
   search?: string;
   status?: UserStatus;
+  /** Only users holding this role, for example ADMIN. */
+  role?: string;
 }
 
 export interface ProfileUpdate {
@@ -49,6 +51,8 @@ export interface PersonProfile {
   leaderboardOptOut: boolean;
   emailNotifications: boolean;
   photoFileId: string | null;
+  /** An admin verified this member. */
+  verified: boolean;
   active: boolean;
   lastLoginAt: Date | null;
 }
@@ -65,6 +69,7 @@ const profileSelect = {
   leaderboardOptOut: true,
   emailNotifications: true,
   photoFileId: true,
+  verifiedAt: true,
 } satisfies Prisma.ProfileSelect;
 
 export function normalizeEmail(email: string): string {
@@ -369,6 +374,7 @@ export class UsersService {
           leaderboardOptOut: u.profile?.leaderboardOptOut ?? false,
           emailNotifications: u.profile?.emailNotifications ?? true,
           photoFileId: u.profile?.photoFileId ?? null,
+          verified: Boolean(u.profile?.verifiedAt),
           active: u.status === 'ACTIVE',
           lastLoginAt: u.lastLoginAt,
         },
@@ -478,10 +484,79 @@ export class UsersService {
     await this.authz.invalidateUser(userId);
   }
 
+  /** Admin: marks the member as verified (or removes the mark). */
+  async setVerified(
+    userId: string,
+    verified: boolean,
+    actorUserId: string,
+    meta: Partial<RequestMeta> = {},
+  ): Promise<void> {
+    const user = await this.findById(userId);
+    if (!user) throw new ApiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'User not found');
+    await this.db.$transaction(async (tx) => {
+      await tx.profile.upsert({
+        where: { userId },
+        create: {
+          userId,
+          verifiedAt: verified ? new Date() : null,
+          verifiedById: verified ? actorUserId : null,
+        },
+        update: {
+          verifiedAt: verified ? new Date() : null,
+          verifiedById: verified ? actorUserId : null,
+        },
+      });
+      await this.audit.record(
+        {
+          actorUserId,
+          action: verified ? 'user.verified' : 'user.unverified',
+          entityType: 'user',
+          entityId: userId,
+          ip: meta.ip ?? null,
+          userAgent: meta.userAgent ?? null,
+        },
+        tx,
+      );
+    });
+  }
+
+  /** Counts for the admin overview. */
+  async stats(): Promise<{
+    total: number;
+    active: number;
+    pendingApproval: number;
+    blocked: number;
+    newLast30Days: number;
+    activeLast30Days: number;
+    verified: number;
+  }> {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const [byStatus, newLast30Days, activeLast30Days, verified] = await Promise.all([
+      this.db.user.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.db.user.count({ where: { createdAt: { gte: since } } }),
+      this.db.user.count({ where: { lastLoginAt: { gte: since }, status: 'ACTIVE' } }),
+      this.db.profile.count({ where: { verifiedAt: { not: null } } }),
+    ]);
+    const count = (status: UserStatus) =>
+      byStatus.find((row) => row.status === status)?._count._all ?? 0;
+    return {
+      total: byStatus.reduce((sum, row) => sum + row._count._all, 0),
+      active: count('ACTIVE'),
+      pendingApproval: count('PENDING_APPROVAL'),
+      blocked: count('BLOCKED'),
+      newLast30Days,
+      activeLast30Days,
+      verified,
+    };
+  }
+
   async search(query: UserSearch) {
     const term = query.search?.trim();
     const where: Prisma.UserWhereInput = {
       ...(query.status ? { status: query.status } : {}),
+      ...(query.role
+        ? { userRoles: { some: { deletedAt: null, role: { key: query.role } } } }
+        : {}),
       ...(term
         ? {
             OR: [

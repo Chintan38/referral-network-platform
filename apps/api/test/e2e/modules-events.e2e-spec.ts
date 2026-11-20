@@ -23,7 +23,9 @@ describe('Module registry and event bus', () => {
   it('syncs manifests: modules, permissions for default roles, settings and templates', async () => {
     const modules = await ctx.db.systemModule.findMany({ orderBy: { key: 'asc' } });
     expect(modules.map((m) => [m.key, m.enabled])).toEqual([
+      ['admin', true],
       ['auth', true],
+      ['cards', true],
       ['core', true],
       ['demo', true],
       ['groups', true],
@@ -74,6 +76,7 @@ describe('Module registry and event bus', () => {
       'network.browse',
       'points.my-points',
       'testimonials.mine',
+      'cards.my-card',
       'profiles.directory',
       'groups.spaces',
       'profiles.member-connections',
@@ -86,6 +89,7 @@ describe('Module registry and event bus', () => {
       'core.profile',
       'profiles.privacy',
       'auth.sessions',
+      'admin.support',
     ]);
   });
 
@@ -237,7 +241,9 @@ describe('Module registry and event bus', () => {
     const core = res.body.items.find((m: { key: string }) => m.key === 'core');
     expect(core).toMatchObject({ version: '0.1.0', required: true, active: true });
     expect(core.dependents.sort()).toEqual([
+      'admin',
       'auth',
+      'cards',
       'demo',
       'groups',
       'hello-world',

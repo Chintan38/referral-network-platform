@@ -13,6 +13,7 @@ import { api } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { CategorySelect } from '@/components/network-bits';
 import { UrgencyBadge } from '@/components/people-bits';
+import { ReportButton } from '@/components/report-button';
 import { useLookups } from '@/lib/lookups';
 import { daysFromNow, describeTarget } from '@/lib/network';
 import type { Paginated } from '@/lib/types';
@@ -106,7 +107,12 @@ export default function AskSearchPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h2 className="font-semibold">{describeTarget(ask)}</h2>
-                    <UrgencyBadge urgency={ask.urgency} />
+                    <span className="flex items-center gap-1">
+                      <UrgencyBadge urgency={ask.urgency} />
+                      {status === 'authenticated' ? (
+                        <ReportButton targetType="ASK" targetId={ask.id} what="this ask" />
+                      ) : null}
+                    </span>
                   </div>
                   <p className="mt-2 whitespace-pre-line text-[15px]">{ask.purpose}</p>
                   <p className="mt-3 text-sm text-muted">

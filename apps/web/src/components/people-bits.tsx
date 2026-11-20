@@ -286,6 +286,7 @@ export function MemberCardView({ member, action }: { member: MemberCard; action?
           </p>
         ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5">
+          {member.verified ? <Badge tone="success">Verified</Badge> : null}
           <LevelBadge level={member.level} />
           <Badge tone="brand">{member.points} points</Badge>
           {member.categories.map((c) => (

@@ -21,6 +21,7 @@ import {
 } from 'react';
 import { PersonLine } from '@/components/network-bits';
 import { Stars } from '@/components/points-bits';
+import { ReportButton } from '@/components/report-button';
 import { ErrorState, LoadingList, Panel } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -361,6 +362,14 @@ export default function ChatPage() {
                     {formatRelative(message.createdAt)}
                     {message.mine && message.readAt ? ' · Read' : ''}
                   </p>
+                  {!message.mine ? (
+                    <ReportButton
+                      targetType="MESSAGE"
+                      targetId={message.id}
+                      what="this message"
+                      className="-mb-1 -ml-2 h-7 text-xs"
+                    />
+                  ) : null}
                 </div>
               </li>
             ))}

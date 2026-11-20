@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { IMAGE_MAX_BYTES } from '@rnp/shared';
+import { DOCUMENT_MAX_BYTES, IMAGE_MAX_BYTES, VIDEO_MAX_BYTES } from '@rnp/shared';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../http/api-error.js';
 import { FileStorage, type StoredObject } from './file-storage.js';
@@ -34,6 +34,29 @@ export function detectImageType(buffer: Buffer): 'image/jpeg' | 'image/png' | 'i
 
 function imageKey(fileId: string): string {
   return `images/${fileId}`;
+}
+
+function documentKey(fileId: string): string {
+  return `documents/${fileId}`;
+}
+
+function videoKey(fileId: string): string {
+  return `videos/${fileId}`;
+}
+
+/** MP4 (ISO base media, "ftyp" box) or WebM (EBML header), by content. */
+export function detectVideoType(buffer: Buffer): 'video/mp4' | 'video/webm' | null {
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString('latin1') === 'ftyp') {
+    return 'video/mp4';
+  }
+  if (buffer.length >= 4 && buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) {
+    return 'video/webm';
+  }
+  return null;
+}
+
+function isPdf(buffer: Buffer): boolean {
+  return buffer.length >= 5 && buffer.subarray(0, 5).toString('latin1') === '%PDF-';
 }
 
 /**
@@ -79,9 +102,64 @@ export class FilesService {
     return id;
   }
 
+  /** Stores an image or a PDF (checked by content) and returns its file id and kind. */
+  async saveImageOrDocument(
+    file: UploadedImageFile | undefined,
+  ): Promise<{ id: string; kind: 'image' | 'document' }> {
+    if (file?.buffer && isPdf(file.buffer)) {
+      if (file.buffer.length > DOCUMENT_MAX_BYTES) {
+        throw new ApiError(
+          HttpStatus.PAYLOAD_TOO_LARGE,
+          'FILE_TOO_LARGE',
+          `The PDF must be ${DOCUMENT_MAX_BYTES / 1024 / 1024} MB or smaller`,
+        );
+      }
+      if (!this.storage.configured) {
+        throw new ApiError(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          'FILE_STORAGE_NOT_CONFIGURED',
+          'File uploads are not set up on this server yet',
+        );
+      }
+      const id = randomUUID();
+      await this.storage.put(documentKey(id), file.buffer, 'application/pdf');
+      return { id, kind: 'document' };
+    }
+    return { id: await this.saveImage(file), kind: 'image' };
+  }
+
+  /** Stores an image or a short MP4/WebM video (checked by content) for backgrounds and covers. */
+  async saveImageOrVideo(
+    file: UploadedImageFile | undefined,
+  ): Promise<{ id: string; kind: 'image' | 'video' }> {
+    const video = file?.buffer ? detectVideoType(file.buffer) : null;
+    if (!file || !video) return { id: await this.saveImage(file), kind: 'image' };
+    if (file.buffer.length > VIDEO_MAX_BYTES) {
+      throw new ApiError(
+        HttpStatus.PAYLOAD_TOO_LARGE,
+        'FILE_TOO_LARGE',
+        `The video must be ${VIDEO_MAX_BYTES / 1024 / 1024} MB or smaller`,
+      );
+    }
+    if (!this.storage.configured) {
+      throw new ApiError(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'FILE_STORAGE_NOT_CONFIGURED',
+        'File uploads are not set up on this server yet',
+      );
+    }
+    const id = randomUUID();
+    await this.storage.put(videoKey(id), file.buffer, video);
+    return { id, kind: 'video' };
+  }
+
   async read(fileId: string): Promise<StoredObject | null> {
     if (!this.storage.configured) return null;
-    return this.storage.get(imageKey(fileId));
+    return (
+      (await this.storage.get(imageKey(fileId))) ??
+      (await this.storage.get(documentKey(fileId))) ??
+      (await this.storage.get(videoKey(fileId)))
+    );
   }
 
   /** Best effort: a file that cannot be deleted now is only wasted space. */
@@ -89,6 +167,8 @@ export class FilesService {
     if (!fileId || !this.storage.configured) return;
     try {
       await this.storage.delete(imageKey(fileId));
+      await this.storage.delete(documentKey(fileId));
+      await this.storage.delete(videoKey(fileId));
     } catch (error) {
       this.logger.warn(`Could not delete file ${fileId}: ${(error as Error).message}`);
     }

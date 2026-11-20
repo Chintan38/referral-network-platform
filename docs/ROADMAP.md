@@ -3,21 +3,46 @@
 Each phase ships working code, migrations, automated tests and setup commands. A phase starts only
 when the previous one is accepted.
 
-Status (build plan in [PHASES.md](PHASES.md)): Phase 1 (foundation), Phase 2 (network core:
-connections, asks, matching worker, introductions, chat, Magic Ask API, public ask search,
-leaderboard, DPDP export and erase) and Phase 3 (member frontend) are implemented, plus these
-member requests: profile photos and company and group logos on S3, chapter select-or-add, admin
-verification of group memberships with group logos on verified badges, business categories on
-profiles, connections and asks with member suggestions, the member directory, member-to-member
-connection requests, urgency 1 to 5 (budget removed) and business given and received on every
-profile. Phase 4 is implemented: the append-only points ledger with configurable rules and
-anti-cheat (both sides confirm, per-pair monthly cap, admin reversal), levels Bronze to Platinum,
-achievement badges, leaderboards by period, city and group, testimonials with holder approval and
-home-page featuring, group spaces (announcements, member directory, asks feed, leaderboard) and
-directory filters (group, chapter, industry, level, points). Not yet built from the rows below:
-company profile details (services, GST), spam reports that apply the penalty automatically (Phase
-5 moderation; admins apply it by hand for now), group chat, joining a group by invite, and
-optional AI parsing in the Magic Ask box.
+Status (build plan in [PHASES.md](PHASES.md)): Phases 1 to 5 are implemented. Phase 4 added the
+points ledger, levels, leaderboards, testimonials and group spaces; Browse lists members and the
+connections members chose to list with consent. Phase 5 added the /admin and /superadmin areas:
+member verification and blocking, reports and moderation queues (asks, chat messages,
+testimonials, Browse listings, members) with take-down and the spam penalty, platform
+announcements, support tickets, company management (edit, verify, aliases, merge duplicates),
+editable lookup lists, admin management, and an overview with platform numbers. Plans, prices,
+coupons, payment methods and the manual payment queue are built with payments in Phase 8;
+analytics graphs in Phase 7. Not yet built: company profile details (services, GST), group chat,
+joining a group by invite, and optional AI parsing in the Magic Ask box.
+
+Phase 6 (in progress), parts A to C are built: the cards module (9 tables), the public card at
+/u/username (call, WhatsApp, email, SMS, directions, vCard, QR, share, UPI QR and bank details,
+badges, level, testimonials, services, products with a PDF catalogue, gallery, video, lead form,
+appointment booking in IST), the owner pages /card, /card/inbox and /card-preview, and tap and
+view counts. The theme engine is one zod-validated theme JSON format (`packages/shared`
+card-theme.ts) drawn by one renderer (`apps/web/src/components/card`): 7 layouts, header
+options, 7 background types, effects (tilt, parallax, glass, flip, rotate, floating depth, hover,
+scroll reveal), component variants, scoped custom CSS, and a lazy-loaded Three.js scene that is
+skipped with reduced motion, on weak devices or without WebGL. 20 launch themes plus 3 festival
+themes are seeded with preview images and demo content, browsable at /themes.
+
+Phase 6 parts D to G are built too. D: the member design editor at /card/design (split screen
+with phone and desktop preview, one-tap theme switch that keeps content, colours with palettes,
+fonts, sizes, buttons, corners, shadows, cover, background image or video uploads, drag-and-drop
+sections, layout, avatar, effects, 3D settings, custom CSS, undo and redo, reset to theme
+default, autosaved drafts, preview before publish, My Themes with duplicate). E: the admin theme
+builder at /admin/card-themes (create blank or from a copy, visual and JSON editing, import and
+export, validation, automatic versions with restore, category, tags, free or premium, publish,
+unpublish, feature, usage counts); themes live in the database, so no deployment is needed. F:
+NFC, metal and embossed card orders at /card/orders (design from the card theme or uploaded
+artwork, bulk orders for companies and chapters with a discount, delivery address), admin
+tracking at /admin/card-orders (paid, printing, shipped with tracking, delivered), NFC chips that
+open /t/<code> so the card behind a chip can be swapped, tap counts. G: daily views, taps, saves
+and leads with sources and devices on /card/inbox, the admin card and theme usage report at
+/admin/card-report, and Pro gating of premium themes and Pro edits. Until paid plans exist
+(Phase 8), Pro comes from the cards.pro permission or the "Pro for everyone" setting; the
+PLAN_ENTITLEMENTS contract lets the payments module take over. Order payment is confirmed by an
+admin until online payments arrive in Phase 8. Apple and Google Wallet passes need the
+platform's developer certificates.
 
 | Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

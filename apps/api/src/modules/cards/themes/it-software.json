@@ -1,0 +1,245 @@
+{
+  "sortOrder": 18,
+  "featured": false,
+  "theme": {
+    "schemaVersion": 1,
+    "meta": {
+      "id": "it-software",
+      "name": "IT and Software",
+      "category": "service",
+      "tags": ["tech", "dark", "startup"],
+      "description": "Dark tech style with neon accents and a circuit pattern.",
+      "previewImage": null,
+      "tier": "premium",
+      "version": "1.0.0",
+      "author": "Platform team"
+    },
+    "tokens": {
+      "colors": {
+        "primary": "#22d3ee",
+        "secondary": "#a855f7",
+        "accent": "#4ade80",
+        "background": "#05070d",
+        "surface": "#0d1220",
+        "text": "#e2e8f0",
+        "muted": "#8b97ad"
+      },
+      "gradients": {},
+      "fonts": {
+        "heading": "Space Grotesk",
+        "body": "Inter"
+      },
+      "fontSizes": {
+        "base": 16,
+        "heading": 30
+      },
+      "radius": {
+        "card": 16,
+        "button": 10
+      },
+      "shadow": "soft",
+      "spacing": "comfortable",
+      "buttonStyle": "outline"
+    },
+    "layout": {
+      "type": "tabs",
+      "sections": [
+        {
+          "id": "header",
+          "visible": true
+        },
+        {
+          "id": "contact",
+          "visible": true
+        },
+        {
+          "id": "about",
+          "visible": true
+        },
+        {
+          "id": "services",
+          "visible": true
+        },
+        {
+          "id": "products",
+          "visible": true
+        },
+        {
+          "id": "gallery",
+          "visible": true
+        },
+        {
+          "id": "video",
+          "visible": true
+        },
+        {
+          "id": "testimonials",
+          "visible": true
+        },
+        {
+          "id": "badges",
+          "visible": true
+        },
+        {
+          "id": "social",
+          "visible": true
+        },
+        {
+          "id": "payment",
+          "visible": true
+        },
+        {
+          "id": "leadForm",
+          "visible": true
+        },
+        {
+          "id": "appointment",
+          "visible": true
+        },
+        {
+          "id": "qr",
+          "visible": true
+        }
+      ]
+    },
+    "header": {
+      "cover": {
+        "type": "gradient",
+        "value": "linear-gradient(120deg, #0d1220, #13294b 60%, #1f1147)"
+      },
+      "logoPosition": "top-right",
+      "avatarShape": "circle",
+      "bannerHeight": "medium",
+      "overlay": {
+        "color": "#000000",
+        "opacity": 0.0
+      },
+      "align": "center"
+    },
+    "background": {
+      "type": "pattern",
+      "pattern": "circuit",
+      "colors": ["#05070d", "#12233a"],
+      "speed": "medium"
+    },
+    "effects": {
+      "tilt": 0,
+      "parallax": 0,
+      "glass": 0.2,
+      "flip": false,
+      "rotate": 0,
+      "floatingDepth": 0,
+      "hover": "glow",
+      "scroll": "slide"
+    },
+    "components": {
+      "serviceCard": "icon",
+      "gallery": "grid",
+      "testimonials": "slider",
+      "icons": "line"
+    },
+    "three": null,
+    "custom": null
+  },
+  "demo": {
+    "displayName": "Karan Malhotra",
+    "designation": "Co-founder and CTO",
+    "companyName": "ByteForge Labs",
+    "tagline": "We build web, mobile and AI products that ship.",
+    "about": "A 40-person product studio. Next.js, React Native, cloud and data. Fixed-price MVPs in 8 weeks.",
+    "services": [
+      {
+        "title": "MVP in 8 weeks",
+        "price": "From ₹6 L"
+      },
+      {
+        "title": "Mobile apps",
+        "description": "iOS and Android from one code base."
+      },
+      {
+        "title": "AI integrations"
+      },
+      {
+        "title": "Cloud and DevOps"
+      }
+    ],
+    "products": [
+      {
+        "title": "ForgeCRM",
+        "description": "A CRM for distributors",
+        "imageFileId": "00000000-0000-4000-8000-000000000020"
+      }
+    ],
+    "photoFileId": "00000000-0000-4000-8000-000000000001",
+    "logoFileId": "00000000-0000-4000-8000-000000000002",
+    "coverFileId": "00000000-0000-4000-8000-000000000003",
+    "contact": {
+      "phone": "+91 98250 12345",
+      "whatsapp": "+91 98250 12345",
+      "email": "hello@byteforgelabs.example",
+      "address": "204, Synergy Tower, Alkapuri, Vadodara 390007",
+      "mapsUrl": "https://maps.google.com/?q=Alkapuri+Vadodara",
+      "website": "https://byteforgelabs.example"
+    },
+    "gallery": [
+      {
+        "fileId": "00000000-0000-4000-8000-000000000010",
+        "caption": "Our work"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000011",
+        "caption": "The team"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000012",
+        "caption": "Happy clients"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000013",
+        "caption": "Behind the scenes"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000014",
+        "caption": "Awards"
+      },
+      {
+        "fileId": "00000000-0000-4000-8000-000000000015",
+        "caption": "Our office"
+      }
+    ],
+    "videoUrl": "https://www.youtube.com/watch?v=ysz5S6PUM-U",
+    "social": [
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/"
+      }
+    ],
+    "payment": {
+      "upiId": "demo@upi",
+      "payeeName": "ByteForge Labs"
+    },
+    "leadForm": {
+      "enabled": true
+    },
+    "appointment": {
+      "enabled": true,
+      "days": [1, 2, 3, 4, 5, 6],
+      "start": "10:00",
+      "end": "18:00",
+      "slotMinutes": 30
+    },
+    "show": {
+      "badges": true,
+      "level": true,
+      "testimonials": true
+    }
+  }
+}

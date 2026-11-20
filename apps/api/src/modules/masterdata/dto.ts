@@ -1,6 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { MEMBERSHIP_STATUSES, type MembershipStatusValue } from '@rnp/shared';
+import {
+  LOOKUP_KINDS,
+  MEMBERSHIP_STATUSES,
+  type LookupKind,
+  type MembershipStatusValue,
+} from '@rnp/shared';
 import {
   ArrayMaxSize,
   IsArray,
@@ -243,5 +248,108 @@ export class CreateCategoryDto {
   @IsString()
   @MinLength(2)
   @MaxLength(80)
+  name!: string;
+}
+
+export class CompanyAdminQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({ description: 'Name or alias' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @ApiPropertyOptional({ description: 'Only companies not verified yet' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  unverified?: boolean;
+}
+
+export class UpdateCompanyDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null)
+  @IsUUID()
+  industryId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null)
+  @IsUUID()
+  cityId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @ValidateIf((_o, value) => value !== null)
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(255)
+  website?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isVerified?: boolean;
+}
+
+export class MergeCompanyDto {
+  @ApiProperty({ description: 'The company that stays' })
+  @IsUUID()
+  intoId!: string;
+}
+
+export class LookupKindParam {
+  @ApiProperty({ enum: LOOKUP_KINDS })
+  @IsIn(LOOKUP_KINDS)
+  kind!: LookupKind;
+
+  /** Present on routes for one entry (/lookups/:kind/:id). */
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+}
+
+export class LookupInputDto {
+  @ApiProperty({ example: 'Hospitality' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ description: 'Seniority levels only: higher is more senior' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  rank?: number;
+
+  @ApiPropertyOptional({ description: 'Cities only', example: 'Gujarat' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  state?: string;
+}
+
+export class LookupRenameDto {
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
   name!: string;
 }
