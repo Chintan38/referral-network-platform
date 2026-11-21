@@ -1,3 +1,4 @@
+import './auth.events.js';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   AccessTokenService,
@@ -156,6 +157,7 @@ export class AuthService {
       { userId: user.id, sessionId: session.sessionId, method: 'email_otp' },
       { actorUserId: user.id, aggregateType: 'user', aggregateId: user.id },
     );
+    await this.markActive(user.id);
     await this.audit.record({
       actorUserId: user.id,
       action: 'auth.login',
@@ -181,6 +183,7 @@ export class AuthService {
       session.userId,
       session.sessionId,
     );
+    await this.markActive(session.userId);
     return { accessToken, expiresIn, session };
   }
 
@@ -196,6 +199,19 @@ export class AuthService {
         userAgent: meta.userAgent ?? null,
       });
     }
+  }
+
+  /** Publishes user.active the first time a member is seen on a day (India time). */
+  private async markActive(userId: string): Promise<void> {
+    const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    const first = await this.rateLimiter.consume(`active:${userId}:${day}`, 1, 2 * 86_400);
+    if (!first.allowed) return;
+    await this.events.publish(
+      null,
+      'user.active',
+      { userId, day },
+      { actorUserId: userId, aggregateType: 'user', aggregateId: userId },
+    );
   }
 
   private async issueAccessToken(userId: string, sessionId: string) {

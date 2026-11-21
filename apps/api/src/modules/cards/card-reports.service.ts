@@ -139,6 +139,7 @@ export class CardReportsService {
     const count = (types: readonly string[]) =>
       events.filter((e) => types.includes(e.eventType)).reduce((a, e) => a + e._count._all, 0);
     const usage = await this.themes.usage(templates.map((t) => t.id));
+    const byStatus = await this.db.cardOrder.groupBy({ by: ['status'], _count: { _all: true } });
     const topRows = await this.db.card.findMany({
       where: { id: { in: top.map((t) => t.card_id) } },
       select: { id: true, username: true, content: true, template: { select: { key: true } } },
@@ -154,6 +155,7 @@ export class CardReportsService {
         nfcActive,
         openOrders,
       },
+      ordersByStatus: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])),
       themes: templates.map((t) => ({
         key: t.key,
         name: t.name,

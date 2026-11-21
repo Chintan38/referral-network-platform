@@ -127,6 +127,57 @@ function sourceFromUrl(): CardSource {
   return (CARD_SOURCES as readonly string[]).includes(src ?? '') ? (src as CardSource) : 'link';
 }
 
+const NO_TRACK_KEY = 'rnp-card-no-track';
+
+/** The visitor chose "Do not count my visits" on a card that offers it. */
+export function visitorOptedOut(): boolean {
+  try {
+    return window.localStorage.getItem(NO_TRACK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setVisitorOptOut(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem(NO_TRACK_KEY, '1');
+    else window.localStorage.removeItem(NO_TRACK_KEY);
+  } catch {
+    // Private mode: nothing to remember.
+  }
+}
+
+/** Whether visits to this card may be counted at all. */
+export function countsVisits(view: Pick<PublicCardView, 'content'>): boolean {
+  if (view.content.privacy?.analytics === false) return false;
+  return !(view.content.privacy?.visitorOptOut && visitorOptedOut());
+}
+
+/** "Do not count my visits": shown when the owner lets visitors opt out. */
+function VisitorOptOut() {
+  const [optedOut, setOptedOut] = useState(false);
+  useEffect(() => {
+    // Read after mounting so the server and first client render match.
+    const id = window.setTimeout(() => setOptedOut(visitorOptedOut()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <p>
+      <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+        <input
+          type="checkbox"
+          checked={optedOut}
+          onChange={(e) => {
+            setVisitorOptOut(e.target.checked);
+            setOptedOut(e.target.checked);
+          }}
+        />
+        Do not count my visits to this card
+      </label>
+    </p>
+  );
+}
+
 /** Sends a tap or view to the API without delaying navigation. */
 export function sendCardEvent(username: string, type: CardEventType): void {
   try {
@@ -593,7 +644,7 @@ export function CardRenderer({
       view,
       interactive: interactive && !view.demo,
       track: (type) => {
-        if (interactive && !view.demo) sendCardEvent(view.username, type);
+        if (interactive && !view.demo && countsVisits(view)) sendCardEvent(view.username, type);
       },
     }),
     [view, interactive],
@@ -696,7 +747,14 @@ export function CardRenderer({
       {banner}
       <CardBackground theme={theme} reducedMotion={reducedMotion} />
       <main className="crd-shell">{body}</main>
-      {footer ? <footer className="crd-footer">{footer}</footer> : null}
+      {footer || (interactive && view.content.privacy?.visitorOptOut) ? (
+        <footer className="crd-footer">
+          {interactive && !view.demo && view.content.privacy?.visitorOptOut ? (
+            <VisitorOptOut />
+          ) : null}
+          {footer}
+        </footer>
+      ) : null}
     </div>
   );
 }

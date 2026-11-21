@@ -2,7 +2,12 @@
 declare module '@rnp/plugin-sdk' {
   interface EventMap {
     'testimonial.added': { testimonialId: string; authorId: string; subjectId: string };
-    'testimonial.approved': { testimonialId: string; authorId: string; subjectId: string };
+    'testimonial.approved': {
+      testimonialId: string;
+      authorId: string;
+      subjectId: string;
+      rating?: number;
+    };
   }
 }
 

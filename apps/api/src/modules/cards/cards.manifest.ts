@@ -409,7 +409,7 @@ export const cardsManifest = defineModule({
     'card_addons',
     'card_template_versions',
   ],
-  events: { emits: ['lead.created', 'appointment.booked'], handles: [] },
+  events: { emits: ['lead.created', 'appointment.booked', 'card.interaction'], handles: [] },
   messageTemplates: [
     {
       key: 'cards.new_lead',

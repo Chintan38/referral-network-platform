@@ -267,6 +267,7 @@ export const networkManifest = defineModule({
       'intro.declined',
       'intro.outcome_marked',
       'intro.confirmed',
+      'message.sent',
     ],
     handles: ['connection.created'],
   },

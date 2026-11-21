@@ -7,3 +7,4 @@ export * from './admin.js';
 export * from './card-theme.js';
 export * from './cards.js';
 export * from './card-design.js';
+export * from './analytics.js';

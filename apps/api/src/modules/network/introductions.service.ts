@@ -300,7 +300,7 @@ export class IntroductionsService {
   async decline(holderId: string, matchId: string, reason: string | null): Promise<void> {
     const match = await this.db.askMatch.findFirst({
       where: { id: matchId, holderId },
-      select: { askId: true },
+      select: { askId: true, ask: { select: { askerId: true } } },
     });
     if (!match) throw new ApiError(HttpStatus.NOT_FOUND, 'MATCH_NOT_FOUND', 'Request not found');
     await this.db.$transaction(async (tx) => {
@@ -318,7 +318,7 @@ export class IntroductionsService {
       await this.events.publish(
         tx,
         'intro.declined',
-        { askId: match.askId, matchId, holderId },
+        { askId: match.askId, matchId, holderId, askerId: match.ask.askerId },
         { actorUserId: holderId, aggregateType: 'ask', aggregateId: match.askId },
       );
     });
@@ -385,15 +385,35 @@ export class IntroductionsService {
         },
       );
     }
+    const recipientId = row.askerId === userId ? row.holderId : row.askerId;
     const message = await this.db.$transaction(async (tx) => {
+      const previous = await tx.message.findFirst({
+        where: { introductionId: id },
+        orderBy: { createdAt: 'desc' },
+        select: { senderId: true, createdAt: true },
+      });
       const created = await tx.message.create({
         data: { introductionId: id, senderId: userId, body },
         select: { id: true, body: true, createdAt: true },
       });
       await tx.introduction.update({ where: { id }, data: { lastMessageAt: created.createdAt } });
+      await this.events.publish(
+        tx,
+        'message.sent',
+        {
+          messageId: created.id,
+          introductionId: id,
+          senderId: userId,
+          recipientId,
+          responseSeconds:
+            previous && previous.senderId !== userId
+              ? Math.round((created.createdAt.getTime() - previous.createdAt.getTime()) / 1000)
+              : null,
+        },
+        { actorUserId: userId, aggregateType: 'introduction', aggregateId: id },
+      );
       return created;
     });
-    const recipientId = row.askerId === userId ? row.holderId : row.askerId;
     const ctx = await this.views.context([], [userId]);
     await this.notifier.notify({
       userId: recipientId,

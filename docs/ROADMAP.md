@@ -44,6 +44,32 @@ PLAN_ENTITLEMENTS contract lets the payments module take over. Order payment is 
 admin until online payments arrive in Phase 8. Apple and Google Wallet passes need the
 platform's developer certificates.
 
+Phase 7 (in progress), parts A and B are built. A: a new `analytics` module stores append-only
+analytics_events from the domain events of every module (card views and taps with source,
+device, city from the proxy and a salted daily visitor hash; inquiries, appointments, chat
+messages with reply times, Gives, Asks, matches, introductions, referrals, business closed with
+value, testimonials, points, level changes, registrations and logins). Bots are not counted;
+visitors who send Do Not Track or Global Privacy Control are counted without a visitor hash or
+city. A BullMQ job rolls events up into daily_stats every two minutes (India time days,
+idempotent rebuilds, platform totals). B: the member dashboard on /dashboard (Recharts): KPI
+tiles with change against the previous period, card performance (views and unique visitors,
+contact actions, sources, devices, top cities, funnel), inquiries with search, status filter and
+CSV, appointments, chat counts and average reply time, referrals per month and the introduction
+funnel, business value, success rate, top partners, testimonials, points with level progress and
+city rank, network numbers with profile completeness, best time to share, suggestions and
+monthly goals; 7/30/90-day and custom ranges, comparison, CSV export, Save as PDF, a weekly
+email report, refresh every minute, results cached in Redis for a minute. Phase 7 parts C and D are
+built too. C: /admin/analytics for admins (analytics.platform): member growth, daily and
+monthly active members (one "active today" event per member per day from sign-in or session
+refresh) and stickiness, asks, match rate, introductions, introduction success rate, deals and
+business value (each deal counted once), chats, card views and actions, moderation and support
+queues, theme usage, card and NFC orders by status, city and group leaderboards, and group,
+city and chapter reports for verified members. Super Admins (analytics.export) download the
+platform and group reports as CSV. D: card owners can switch visit counting off or let visitors
+choose "Do not count my visits"; tests cover event tracking, rollup accuracy, permissions and
+speed (dashboards from rollups under 500 ms, cached ones under 100 ms). Super Admin revenue, subscriptions, churn and ads panels
+come with payments and ads in Phase 8.
+
 | Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Foundation (done)            | Monorepo, Docker, CI. Core: users, profiles, roles, permissions, settings, module registry, event outbox, notification channels, templates, audit log, UI slots. Auth: email OTP, access and refresh tokens, sessions. Admin: users, roles, modules, settings, templates, audit, event deliveries. Plugin SDK, plugin host and the hello-world example plugin. `packages/shared`. MinIO (S3) in Docker. Master data tables: companies with aliases (pg_trgm fuzzy search), industries, departments, seniority levels, cities, business groups, group cities and chapters, memberships, user companies; seeded reference data. |

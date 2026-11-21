@@ -4,7 +4,7 @@ import type { PublicCardView } from '@rnp/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { CardRenderer, sendCardEvent } from '@/components/card/card-renderer';
+import { CardRenderer, countsVisits, sendCardEvent } from '@/components/card/card-renderer';
 import { api } from '@/lib/api-client';
 import { errorMessage, useApi } from '@/lib/use-api';
 
@@ -23,7 +23,7 @@ export default function PublicCardPage() {
   useEffect(() => {
     if (card.data && counted.current !== card.data.username) {
       counted.current = card.data.username;
-      sendCardEvent(card.data.username, 'VIEW');
+      if (countsVisits(card.data)) sendCardEvent(card.data.username, 'VIEW');
       document.title = card.data.content.displayName ?? 'Digital card';
     }
   }, [card.data]);

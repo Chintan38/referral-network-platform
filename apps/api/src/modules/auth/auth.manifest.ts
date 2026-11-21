@@ -174,7 +174,7 @@ export const authManifest = defineModule({
   ],
   migrations: ['20261027000200_auth'],
   tables: ['otp_codes', 'sessions'],
-  events: { emits: ['user.logged_in'], handles: ['user.status_changed'] },
+  events: { emits: ['user.logged_in', 'user.active'], handles: ['user.status_changed'] },
   messageTemplates: [
     {
       key: 'auth.otp',

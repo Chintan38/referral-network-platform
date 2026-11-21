@@ -200,7 +200,7 @@ export const pointsManifest = defineModule({
   migrations: ['20261106000100_points'],
   tables: ['points_ledger'],
   events: {
-    emits: ['points.awarded'],
+    emits: ['points.awarded', 'points.level_changed'],
     handles: [
       'intro.accepted',
       'intro.confirmed',

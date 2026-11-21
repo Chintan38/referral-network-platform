@@ -306,7 +306,7 @@ export class MatchingService {
           await this.events.publish(
             tx,
             'intro.requested',
-            { askId, matchId: row.id, holderId: candidate.holderId },
+            { askId, matchId: row.id, holderId: candidate.holderId, askerId: ask.askerId },
             { aggregateType: 'ask', aggregateId: askId },
           );
           return row;
@@ -327,7 +327,12 @@ export class MatchingService {
       await this.events.publish(
         tx,
         'ask.matched',
-        { askId, newMatches: created.length },
+        {
+          askId,
+          newMatches: created.length,
+          askerId: ask.askerId,
+          holderIds: created.map((c) => c.holderId),
+        },
         { aggregateType: 'ask', aggregateId: askId },
       );
     });

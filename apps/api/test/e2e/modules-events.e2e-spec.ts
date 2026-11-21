@@ -24,6 +24,7 @@ describe('Module registry and event bus', () => {
     const modules = await ctx.db.systemModule.findMany({ orderBy: { key: 'asc' } });
     expect(modules.map((m) => [m.key, m.enabled])).toEqual([
       ['admin', true],
+      ['analytics', true],
       ['auth', true],
       ['cards', true],
       ['core', true],
@@ -242,6 +243,7 @@ describe('Module registry and event bus', () => {
     expect(core).toMatchObject({ version: '0.1.0', required: true, active: true });
     expect(core.dependents.sort()).toEqual([
       'admin',
+      'analytics',
       'auth',
       'cards',
       'demo',

@@ -136,6 +136,13 @@ export const cardContentSchema = z.object({
   show: z
     .object({ badges: z.boolean(), level: z.boolean(), testimonials: z.boolean() })
     .default({ badges: true, level: true, testimonials: true }),
+  /**
+   * Visit counting: `analytics` off stops all counting on the card; `visitorOptOut` shows
+   * visitors a "Do not count my visits" switch.
+   */
+  privacy: z
+    .object({ analytics: z.boolean(), visitorOptOut: z.boolean() })
+    .default({ analytics: true, visitorOptOut: false }),
 });
 
 export type CardContent = z.infer<typeof cardContentSchema>;

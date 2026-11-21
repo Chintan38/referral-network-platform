@@ -1,5 +1,6 @@
 import type { DynamicModule, Type } from '@nestjs/common';
 import { AdminModule } from './admin/admin.module.js';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CardsModule } from './cards/cards.module.js';
 import { GroupsModule } from './groups/groups.module.js';
@@ -23,4 +24,5 @@ export const FEATURE_MODULES: Array<Type<unknown> | DynamicModule> = [
   GroupsModule,
   AdminModule,
   CardsModule,
+  AnalyticsModule,
 ];

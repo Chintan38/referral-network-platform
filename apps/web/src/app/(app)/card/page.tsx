@@ -722,6 +722,29 @@ function ContentEditor({
         ))}
       </Section>
 
+      <Section title="Visit counting">
+        <p className="text-sm text-muted">
+          Visits and taps are counted without identifying anyone, for your dashboard.
+        </p>
+        <div className="flex items-center gap-3">
+          <Switch
+            id="privacy-analytics"
+            checked={content.privacy.analytics}
+            onCheckedChange={(on) => set({ privacy: { ...content.privacy, analytics: on } })}
+          />
+          <Label htmlFor="privacy-analytics">Count visits to my card</Label>
+        </div>
+        <div className="flex items-center gap-3">
+          <Switch
+            id="privacy-visitor-opt-out"
+            checked={content.privacy.visitorOptOut}
+            disabled={!content.privacy.analytics}
+            onCheckedChange={(on) => set({ privacy: { ...content.privacy, visitorOptOut: on } })}
+          />
+          <Label htmlFor="privacy-visitor-opt-out">Let visitors choose not to be counted</Label>
+        </div>
+      </Section>
+
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-[var(--radius-panel)] sm:border">
         <Button type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save card'}

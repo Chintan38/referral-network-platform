@@ -166,7 +166,7 @@ export class TestimonialsService implements TestimonialsReader {
         await this.events.publish(
           tx,
           'testimonial.approved',
-          { testimonialId: id, authorId: current.authorId, subjectId },
+          { testimonialId: id, authorId: current.authorId, subjectId, rating: current.rating },
           { actorUserId: subjectId, aggregateType: 'testimonial', aggregateId: id },
         );
       }

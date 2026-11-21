@@ -210,6 +210,14 @@ export class PointsService implements PointsReader {
     const thresholds = await this.thresholds();
     const from = levelFor(before, thresholds);
     const to = levelFor(after, thresholds);
+    if (to !== from) {
+      await this.events.publish(
+        null,
+        'points.level_changed',
+        { userId, from, to, points: after },
+        { aggregateType: 'user', aggregateId: userId },
+      );
+    }
     if (LEVELS.indexOf(to) > LEVELS.indexOf(from)) {
       const label = to.charAt(0) + to.slice(1).toLowerCase();
       await this.notifications.send(

@@ -101,21 +101,37 @@ export class CardInteractionsService {
   ): Promise<{ counted: boolean }> {
     if (BOT.test(meta.userAgent ?? '')) return { counted: false };
     const card = await this.cards.publishedCard(username);
-    const visitorHash = this.visitorHash(meta);
+    // The owner switched visit counting off for this card.
+    if (!card.content.privacy.analytics) return { counted: false };
+    const fingerprint = this.visitorHash(meta);
+    // Visitors who ask not to be tracked are counted, but never as a returning visitor.
+    const visitorHash = meta.doNotTrack ? '' : fingerprint;
     const check = await this.rateLimiter.consume(
-      `card-event:${card.id}:${visitorHash}`,
+      `card-event:${card.id}:${fingerprint}`,
       EVENTS_PER_VISITOR_PER_MINUTE,
       60,
     );
     if (!check.allowed) return { counted: false };
-    await this.db.cardView.create({
-      data: {
-        cardId: card.id,
-        eventType: input.type,
-        source: input.source ?? 'link',
-        device: device(meta.userAgent ?? ''),
-        visitorHash,
-      },
+    const source = input.source ?? 'link';
+    const deviceType = device(meta.userAgent ?? '');
+    await this.db.$transaction(async (tx) => {
+      await tx.cardView.create({
+        data: { cardId: card.id, eventType: input.type, source, device: deviceType, visitorHash },
+      });
+      await this.events.publish(
+        tx,
+        'card.interaction',
+        {
+          cardId: card.id,
+          ownerId: card.ownerId,
+          type: input.type,
+          source,
+          device: deviceType,
+          visitorHash,
+          city: meta.doNotTrack ? null : meta.city,
+        },
+        { aggregateType: 'card', aggregateId: card.id },
+      );
     });
     return { counted: true };
   }

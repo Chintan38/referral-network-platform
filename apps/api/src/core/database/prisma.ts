@@ -55,6 +55,9 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'CardOrder',
   'NfcCard',
   'CardAddon',
+  'AnalyticsEvent',
+  'DailyStat',
+  'AnalyticsPreference',
 ]);
 
 const READ_OPERATIONS = new Set([

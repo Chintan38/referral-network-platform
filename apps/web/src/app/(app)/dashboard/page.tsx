@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberDashboard } from '@/components/analytics/member-dashboard';
 import { PageHeader } from '@/components/page-header';
 import { WIDGETS } from '@/components/widgets/registry';
 import { useAuth } from '@/lib/auth';
@@ -23,9 +24,15 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title={name ? `Hello, ${name}` : 'Hello'}
-        description="Your account at a glance."
+        description="Your card, referrals and points at a glance."
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <MemberDashboard />
+      {widgets.length > 0 ? (
+        <h2 className="mb-3 mt-10 text-lg font-semibold" data-print-hide>
+          Your account
+        </h2>
+      ) : null}
+      <div className="grid gap-4 lg:grid-cols-2" data-print-hide>
         {widgets.map((widget) => {
           const Widget = WIDGETS[widget.component!]!;
           return (

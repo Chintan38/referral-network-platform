@@ -478,6 +478,7 @@ export interface AdminCardReport {
     nfcActive: number;
     openOrders: number;
   };
+  ordersByStatus: Partial<Record<CardOrderStatus, number>>;
   themes: Array<{ key: string; name: string; tier: 'free' | 'premium'; usage: ThemeUsage }>;
   topCards: Array<{
     username: string;

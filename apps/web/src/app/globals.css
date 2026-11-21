@@ -20,6 +20,21 @@
   --warning: #8a5a00;
   --radius-control: 6px;
   --radius-panel: 10px;
+  /* Charts: categorical slots in fixed order (validated for colour-blind separation on
+     these surfaces), one-hue ramp for ordered stages, recessive grid and axis. */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-muted: #a8a7a1;
+  --seq-1: #86b6ef;
+  --seq-2: #5598e7;
+  --seq-3: #2a78d6;
+  --seq-4: #1c5cab;
+  --chart-grid: #e1e0d9;
+  --chart-axis: #c3c2b7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +47,29 @@
     --danger: #f97066;
     --success: #4fbf86;
     --warning: #e2b14a;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #0ca30c;
+    --series-muted: #6b6a64;
+    --seq-1: #256abf;
+    --seq-2: #3987e5;
+    --seq-3: #6da7ec;
+    --seq-4: #9ec5f4;
+    --chart-grid: #27334f;
+    --chart-axis: #3a4766;
+  }
+}
+
+/* Dashboards print as a clean report (Export PDF uses the browser's Save as PDF). */
+@media print {
+  [data-print-hide] {
+    display: none !important;
+  }
+  [data-print-avoid-break] {
+    break-inside: avoid;
   }
 }
 

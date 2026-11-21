@@ -1,0 +1,64 @@
+// Analytics: append-only events, daily rollups and member preferences.
+// Owned by the `analytics` module. No foreign keys: events outlive the rows they describe, and
+// erasure removes a member's rows explicitly.
+
+/// One tracked event for one owner (the member whose dashboard counts it). Append-only.
+/// Visitors are never identified: anonymous_visitor_hash is a salted daily hash, empty when the
+/// visitor asked not to be tracked.
+model AnalyticsEvent {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId          String    @map("owner_user_id") @db.Uuid
+  eventType            String    @map("event_type")
+  entityType           String?   @map("entity_type")
+  entityId             String?   @map("entity_id")
+  source               String?
+  device               String?
+  city                 String?
+  anonymousVisitorHash String?   @map("anonymous_visitor_hash")
+  meta                 Json      @default("{}")
+  occurredAt           DateTime  @map("occurred_at") @db.Timestamptz(3)
+  /// The domain event and owner this row came from, so a redelivered event is stored once.
+  dedupeKey            String    @unique @map("dedupe_key")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([ownerUserId, occurredAt])
+  @@index([eventType, occurredAt])
+  @@index([createdAt])
+  @@map("analytics_events")
+}
+
+/// Daily totals per owner (India time), rebuilt from analytics_events by the rollup job.
+/// owner_user_id 00000000-0000-0000-0000-000000000000 holds platform totals.
+model DailyStat {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId String    @map("owner_user_id") @db.Uuid
+  date        DateTime  @db.Date
+  metric      String
+  /// "" for the total, or for example "source:qr", "device:mobile", "city:Vadodara".
+  dimension   String    @default("")
+  value       BigInt
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@unique([ownerUserId, date, metric, dimension])
+  @@index([date, metric])
+  @@map("daily_stats")
+}
+
+/// A member's dashboard settings: weekly email report and monthly goals.
+model AnalyticsPreference {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @unique @map("user_id") @db.Uuid
+  weeklyReport Boolean   @default(false) @map("weekly_report")
+  /// [{ metric, target }]
+  goals        Json      @default("[]")
+  lastReportAt DateTime? @map("last_report_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("analytics_preferences")
+}
