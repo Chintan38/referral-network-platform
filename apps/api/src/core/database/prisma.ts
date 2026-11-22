@@ -58,6 +58,19 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'AnalyticsEvent',
   'DailyStat',
   'AnalyticsPreference',
+  'Plan',
+  'Subscription',
+  'Coupon',
+  'CouponRedemption',
+  'PaymentOrder',
+  'Payment',
+  'Invoice',
+  'NumberSequence',
+  'CreditEntry',
+  'AdAdvertiser',
+  'AdPlacement',
+  'Ad',
+  'AdDailyStat',
 ]);
 
 const READ_OPERATIONS = new Set([

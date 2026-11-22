@@ -93,11 +93,16 @@ const fixture: Dashboard = {
 
 const get = vi.fn();
 const put = vi.fn();
+const download = vi.fn();
 vi.mock('@/lib/api-client', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/api-client')>();
   return {
     ...original,
-    api: { get: (...a: unknown[]) => get(...a), put: (...a: unknown[]) => put(...a) },
+    api: {
+      get: (...a: unknown[]) => get(...a),
+      put: (...a: unknown[]) => put(...a),
+      download: (...a: unknown[]) => download(...a),
+    },
   };
 });
 
@@ -203,7 +208,7 @@ describe('member dashboard', () => {
     );
   });
 
-  it('filters inquiries and links the CSV export to the range', async () => {
+  it('filters inquiries and exports the range as CSV with the sign-in token', async () => {
     render(<MemberDashboard />);
     await screen.findByText('Visitor One');
     await userEvent.selectOptions(
@@ -212,8 +217,12 @@ describe('member dashboard', () => {
     );
     expect(screen.queryByText('Visitor One')).toBeNull();
     expect(screen.getByText('Visitor Two')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /CSV/ }).getAttribute('href')).toMatch(
-      /\/v1\/analytics\/me\/export\?from=\d{4}-\d{2}-\d{2}&to=/,
+    download.mockResolvedValue(undefined);
+    await userEvent.click(screen.getAllByRole('button', { name: /CSV/ })[0]!);
+    expect(download).toHaveBeenCalledWith(
+      '/v1/analytics/me/export',
+      expect.objectContaining({ from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }),
+      'dashboard.csv',
     );
   });
 

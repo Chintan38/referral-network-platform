@@ -143,6 +143,13 @@ export class AsksController {
   close(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.asks.close(user.userId, id);
   }
+
+  /** Uses one boost credit. */
+  @Post(':id/boost')
+  @HttpCode(HttpStatus.OK)
+  boost(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.asks.boost(user.userId, id);
+  }
 }
 
 @ApiTags('network: requests')

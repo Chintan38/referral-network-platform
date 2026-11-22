@@ -99,6 +99,8 @@ export interface AskView extends TargetView {
   closedAt: string | null;
   createdAt: string;
   matches: MatchCounts;
+  /** Boosted until this time (reaches more members, listed first); null when not boosted. */
+  boostedUntil: string | null;
 }
 
 export interface AskDetail extends AskView {
@@ -113,6 +115,7 @@ export interface PublicAskView extends TargetView {
   createdAt: string;
   expiresAt: string;
   asker: PersonSummary | null;
+  boosted: boolean;
 }
 
 /** A request to a holder: "can you introduce this member to someone you know?" */
@@ -128,6 +131,7 @@ export interface MatchRequestView {
     urgency: Urgency;
     expiresAt: string;
     status: AskStatus;
+    boosted: boolean;
   };
   asker: PersonSummary;
   /** The holder's own connection that matched (no contact details). */

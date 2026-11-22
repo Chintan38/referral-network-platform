@@ -47,6 +47,7 @@ interface LiveAsk {
   departmentId: string | null;
   minSeniorityLevelId: string | null;
   purpose: string;
+  boostedUntil?: Date | null;
 }
 
 interface HolderStats {
@@ -228,7 +229,10 @@ export class MatchingService {
   async runForAsk(askId: string): Promise<{ created: number }> {
     const ask = await this.liveAsk(askId);
     if (!ask) return { created: 0 };
-    const maxHolders = await this.settings.getNumber(networkSettings.maxHoldersPerAsk);
+    const boosted = Boolean(ask.boostedUntil && ask.boostedUntil > new Date());
+    const maxHolders =
+      (await this.settings.getNumber(networkSettings.maxHoldersPerAsk)) *
+      (boosted ? await this.settings.getNumber(networkSettings.boostReach) : 1);
     const existing = await this.db.askMatch.findMany({
       where: { askId, deletedAt: undefined },
       select: { holderId: true },
@@ -278,6 +282,7 @@ export class MatchingService {
         purpose: true,
         status: true,
         expiresAt: true,
+        boostedUntil: true,
       },
     });
     if (!ask || !['OPEN', 'MATCHED'].includes(ask.status) || ask.expiresAt <= new Date()) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { AdSlot } from '@/components/ads/ad-slot';
 import { MemberDashboard } from '@/components/analytics/member-dashboard';
 import { PageHeader } from '@/components/page-header';
 import { WIDGETS } from '@/components/widgets/registry';
@@ -27,6 +28,7 @@ export default function DashboardPage() {
         description="Your card, referrals and points at a glance."
       />
       <MemberDashboard />
+      <AdSlot placement="dashboard" className="mt-8" />
       {widgets.length > 0 ? (
         <h2 className="mb-3 mt-10 text-lg font-semibold" data-print-hide>
           Your account

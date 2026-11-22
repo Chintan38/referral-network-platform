@@ -29,6 +29,7 @@ import {
   SettingsService,
   UsersService,
   type Db,
+  type DbOrTx,
   type Env,
   type UploadedImageFile,
 } from '../../core/index.js';
@@ -326,6 +327,79 @@ export class CardOrdersService {
       data: { tapCount: { increment: 1 }, lastTapAt: new Date() },
     });
     return { username: row.card.username };
+  }
+
+  /* Paying through checkout (payments module) */
+
+  /** What checkout sells for a card order: only the member's own order awaiting payment. */
+  async payable(userId: string, orderId: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
+    const row = await this.db.cardOrder.findFirst({
+      where: { id: orderId, userId, status: 'AWAITING_PAYMENT' },
+      select: {
+        id: true,
+        kind: true,
+        quantity: true,
+        amountPaise: true,
+        organization: true,
+        createdAt: true,
+      },
+    });
+    if (!row || !row.amountPaise) return null;
+    const org = row.organization as { name?: string } | null;
+    return {
+      name: `${row.quantity} × ${CARD_ORDER_KIND_LABELS[row.kind]}`,
+      description: `Card order ${cardOrderReference(row.id, row.createdAt)}${org?.name ? ` for ${org.name}` : ''}`,
+      amountPaise: row.amountPaise,
+    };
+  }
+
+  /** Called inside the payment transaction: the order goes to the paid queue. */
+  async paidThroughCheckout(
+    tx: DbOrTx,
+    userId: string,
+    orderId: string,
+    payment: { number: string },
+  ): Promise<void> {
+    const row = await tx.cardOrder.findFirst({
+      where: { id: orderId, userId },
+      select: { status: true, history: true },
+    });
+    if (!row || row.status !== 'AWAITING_PAYMENT') return;
+    await tx.cardOrder.update({
+      where: { id: orderId },
+      data: {
+        status: 'PAID',
+        history: [
+          ...(row.history as HistoryEntry[]),
+          { status: 'PAID', at: new Date().toISOString(), note: `Paid, payment ${payment.number}` },
+        ] as object,
+      },
+    });
+  }
+
+  /** Refund of an order not yet printed cancels it; later ones are only noted. */
+  async refundedThroughCheckout(tx: DbOrTx, userId: string, orderId: string): Promise<void> {
+    const row = await tx.cardOrder.findFirst({
+      where: { id: orderId, userId },
+      select: { status: true, history: true },
+    });
+    if (!row) return;
+    const cancel = row.status === 'PAID' || row.status === 'AWAITING_PAYMENT';
+    await tx.cardOrder.update({
+      where: { id: orderId },
+      data: {
+        ...(cancel ? { status: 'CANCELLED' as const } : {}),
+        history: [
+          ...(row.history as HistoryEntry[]),
+          {
+            status: cancel ? 'CANCELLED' : row.status,
+            at: new Date().toISOString(),
+            note: 'Payment refunded',
+          },
+        ] as object,
+      },
+    });
   }
 
   /* Admins */

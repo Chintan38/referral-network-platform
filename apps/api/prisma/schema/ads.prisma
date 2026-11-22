@@ -1,0 +1,105 @@
+// Ads: advertisers, placements, ads with targeting and frequency caps, daily counts.
+// Owned by the `ads` module, which is off until a Super Admin switches it on.
+
+enum AdStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+
+  @@map("ad_status")
+}
+
+enum AdPricing {
+  FLAT
+  CPM
+  CPC
+
+  @@map("ad_pricing")
+}
+
+model AdAdvertiser {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  contactName  String?   @map("contact_name")
+  contactEmail String?   @map("contact_email")
+  contactPhone String?   @map("contact_phone")
+  gstin        String?
+  notes        String?
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  ads Ad[]
+
+  @@map("ad_advertisers")
+}
+
+/// Where ads can appear in the apps. Seeded; admins rename, limit or switch them off.
+model AdPlacement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String    @unique
+  name        String
+  description String    @default("")
+  maxAds      Int       @default(1) @map("max_ads")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("ad_placements")
+}
+
+model Ad {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  advertiserId String    @map("advertiser_id") @db.Uuid
+  title        String
+  body         String    @default("")
+  imageFileId  String?   @map("image_file_id") @db.Uuid
+  targetUrl    String    @map("target_url")
+  ctaLabel     String    @default("Learn more") @map("cta_label")
+  /// Placement keys.
+  placements   Json      @default("[]")
+  /// { audience: everyone | members | guests, cityIds: [], categoryIds: [], groupIds: [] }
+  targeting    Json
+  status       AdStatus  @default(DRAFT)
+  startsAt     DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime? @map("ends_at") @db.Timestamptz(3)
+  /// Relative share when several ads can show (1-10).
+  weight       Int       @default(1)
+  /// Times one viewer sees this ad per day.
+  frequencyCap Int       @default(3) @map("frequency_cap")
+  pricing      AdPricing @default(FLAT)
+  /// Paise: the whole campaign (FLAT), per 1,000 impressions (CPM) or per click (CPC).
+  ratePaise    Int       @default(0) @map("rate_paise")
+  createdById  String?   @map("created_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  advertiser AdAdvertiser  @relation(fields: [advertiserId], references: [id], onDelete: Restrict)
+  stats      AdDailyStat[]
+
+  @@index([status, startsAt])
+  @@map("ads")
+}
+
+/// Impressions and clicks per ad, day (India time) and placement.
+model AdDailyStat {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adId        String    @map("ad_id") @db.Uuid
+  date        DateTime  @db.Date
+  placement   String
+  impressions Int       @default(0)
+  clicks      Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  ad Ad @relation(fields: [adId], references: [id], onDelete: Cascade)
+
+  @@unique([adId, date, placement])
+  @@index([date])
+  @@map("ad_daily_stats")
+}

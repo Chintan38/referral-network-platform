@@ -1,0 +1,264 @@
+// Payments: plans, subscriptions, coupons, orders, payments and GST invoices.
+// Owned by the `payments` module. Amounts are paise; plan prices exclude GST.
+
+enum PlanInterval {
+  NONE
+  MONTH
+  YEAR
+
+  @@map("plan_interval")
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  CANCELLED
+  EXPIRED
+
+  @@map("subscription_status")
+}
+
+enum SubscriptionSource {
+  FREE
+  TRIAL
+  PURCHASE
+  ADMIN
+
+  @@map("subscription_source")
+}
+
+enum CouponType {
+  PERCENT
+  FLAT
+
+  @@map("coupon_type")
+}
+
+enum PaymentOrderStatus {
+  PENDING
+  AWAITING_APPROVAL
+  PAID
+  CANCELLED
+  REFUNDED
+
+  @@map("payment_order_status")
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  REJECTED
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+/// A plan members can be on. Features are keys checked through the plan entitlements
+/// contract (for example "cards.pro"); limits are enforced by the modules that own them.
+model Plan {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String       @unique
+  name        String
+  description String       @default("")
+  /// Plans of one tier (for example "pro" monthly and yearly) share features.
+  tier        String
+  interval    PlanInterval
+  pricePaise  Int          @map("price_paise")
+  features    Json         @default("[]")
+  limits      Json
+  trialDays   Int          @default(0) @map("trial_days")
+  isPublic    Boolean      @default(true) @map("is_public")
+  isActive    Boolean      @default(true) @map("is_active")
+  sortOrder   Int          @default(0) @map("sort_order")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+/// A member's plan for a period. At most one TRIALING or ACTIVE row per member (partial unique
+/// index in the migration); members without one are on the free plan.
+model Subscription {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String             @map("user_id") @db.Uuid
+  planId            String             @map("plan_id") @db.Uuid
+  status            SubscriptionStatus
+  source            SubscriptionSource
+  startsAt          DateTime           @map("starts_at") @db.Timestamptz(3)
+  currentPeriodEnd  DateTime?          @map("current_period_end") @db.Timestamptz(3)
+  cancelAtPeriodEnd Boolean            @default(false) @map("cancel_at_period_end")
+  orderId           String?            @map("order_id") @db.Uuid
+  note              String?
+  createdById       String?            @map("created_by_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([status, currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+model Coupon {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code           String     @unique
+  description    String     @default("")
+  type           CouponType
+  /// Percent (1-100) or paise.
+  value          Int
+  maxRedemptions Int?       @map("max_redemptions")
+  perUserLimit   Int        @default(1) @map("per_user_limit")
+  validFrom      DateTime?  @map("valid_from") @db.Timestamptz(3)
+  expiresAt      DateTime?  @map("expires_at") @db.Timestamptz(3)
+  /// Plan keys the coupon applies to; empty for all plans.
+  planKeys       Json       @default("[]") @map("plan_keys")
+  /// PLAN and/or CARD_ORDER.
+  appliesTo      Json       @default("[\"PLAN\"]") @map("applies_to")
+  minAmountPaise Int        @default(0) @map("min_amount_paise")
+  isActive       Boolean    @default(true) @map("is_active")
+  createdById    String?    @map("created_by_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+/// A coupon used on an order; counted once the order is paid.
+model CouponRedemption {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  couponId      String    @map("coupon_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  orderId       String    @unique @map("order_id") @db.Uuid
+  discountPaise Int       @map("discount_paise")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+
+  @@index([couponId])
+  @@index([userId])
+  @@map("coupon_redemptions")
+}
+
+/// Something a member buys (a plan now; card orders later), with the tax worked out at
+/// checkout. The price and tax are fixed on the order even if the plan changes later.
+model PaymentOrder {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number        String             @unique
+  userId        String             @map("user_id") @db.Uuid
+  itemType      String             @map("item_type")
+  itemKey       String             @map("item_key")
+  description   String
+  status        PaymentOrderStatus @default(PENDING)
+  provider      String
+  subtotalPaise Int                @map("subtotal_paise")
+  discountPaise Int                @default(0) @map("discount_paise")
+  taxablePaise  Int                @map("taxable_paise")
+  gstRate       Decimal            @map("gst_rate") @db.Decimal(5, 2)
+  cgstPaise     Int                @default(0) @map("cgst_paise")
+  sgstPaise     Int                @default(0) @map("sgst_paise")
+  igstPaise     Int                @default(0) @map("igst_paise")
+  totalPaise    Int                @map("total_paise")
+  couponId      String?            @map("coupon_id") @db.Uuid
+  couponCode    String?            @map("coupon_code")
+  billing       Json
+  /// Provider data, for example the Razorpay order id.
+  providerRef   String?            @map("provider_ref")
+  paidAt        DateTime?          @map("paid_at") @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  payments Payment[]
+  invoice  Invoice?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
+
+/// One attempt to pay an order: a manual transfer waiting for approval, a Razorpay payment.
+model Payment {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId          String        @map("order_id") @db.Uuid
+  provider         String
+  method           String?
+  amountPaise      Int           @map("amount_paise")
+  status           PaymentStatus @default(PENDING)
+  reference        String?
+  screenshotFileId String?       @map("screenshot_file_id") @db.Uuid
+  note             String?
+  rejectionReason  String?       @map("rejection_reason")
+  reviewedById     String?       @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?     @map("reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  order PaymentOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+/// GST tax invoice for a paid order. Seller and buyer details are copied at issue time.
+model Invoice {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number    String    @unique
+  orderId   String    @unique @map("order_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  issuedAt  DateTime  @map("issued_at") @db.Timestamptz(3)
+  seller    Json
+  buyer     Json
+  lines     Json
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  order PaymentOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("invoices")
+}
+
+/// Gapless numbering per series (invoices per financial year, orders per year).
+model NumberSequence {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  series    String    @unique
+  last      Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("number_sequences")
+}
+
+/// Credits (for example boost credits): append-only, the balance is the sum. Each entry has an
+/// idempotency key so a grant or a spend is never counted twice.
+model CreditEntry {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  kind           String
+  delta          Int
+  reason         String
+  refType        String?   @map("ref_type")
+  refId          String?   @map("ref_id")
+  idempotencyKey String    @unique @map("idempotency_key")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([userId, kind])
+  @@map("credit_entries")
+}

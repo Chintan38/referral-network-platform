@@ -13,7 +13,6 @@ import {
   type CardOrderStatus,
   type GroupReportFigures,
 } from '@rnp/shared';
-import { Download } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   BarList,
@@ -25,6 +24,7 @@ import {
   percent,
   shortDate,
 } from '@/components/analytics/charts';
+import { DownloadButton } from '@/components/download-button';
 import { Leaderboard } from '@/components/leaderboard';
 import { PageHeader } from '@/components/page-header';
 import { RequirePermission } from '@/components/require-permission';
@@ -135,13 +135,14 @@ function RangePicker({ range, setRange }: { range: Range; setRange: (r: Range) =
   );
 }
 
-function ExportLink({ href, label }: { href: string; label: string }) {
+function ExportLink({ query, label }: { query: Record<string, string>; label: string }) {
   return (
-    <Button asChild size="sm" variant="outline" data-print-hide>
-      <a href={href} download>
-        <Download aria-hidden="true" /> {label}
-      </a>
-    </Button>
+    <DownloadButton
+      path="/v1/admin/analytics/export"
+      query={query}
+      label={label}
+      filename="report.csv"
+    />
   );
 }
 
@@ -172,7 +173,7 @@ function Overview({ range, canExport }: { range: Range; canExport: boolean }) {
           canExport ? (
             <ExportLink
               label="Export CSV"
-              href={`/v1/admin/analytics/export?report=overview&from=${range.from}&to=${range.to}`}
+              query={{ report: 'overview', from: range.from, to: range.to }}
             />
           ) : null
         }
@@ -375,12 +376,15 @@ function GroupReports({ range, canExport }: { range: Range; canExport: boolean }
         : Promise.resolve(null),
     [groupId, cityId, chapterId, range.from, range.to],
   );
-  const exportHref = `/v1/admin/analytics/export?report=groups&${new URLSearchParams(query).toString()}`;
   return (
     <Section
       title="Group and chapter reports"
       id="admin-groups"
-      action={canExport && groupId ? <ExportLink label="Export CSV" href={exportHref} /> : null}
+      action={
+        canExport && groupId ? (
+          <ExportLink label="Export CSV" query={{ report: 'groups', ...query }} />
+        ) : null
+      }
     >
       <div className="flex flex-wrap gap-2" data-print-hide>
         <Select

@@ -48,7 +48,15 @@ export default function CardOrderPage() {
           extra={
             order.data.status === 'AWAITING_PAYMENT' || order.data.status === 'DRAFT' ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted">Our team will contact you to complete payment.</p>
+                {order.data.status === 'AWAITING_PAYMENT' ? (
+                  <Button asChild>
+                    <Link href={`/checkout?item=CARD_ORDER&key=${order.data.id}`}>Pay now</Link>
+                  </Button>
+                ) : (
+                  <p className="text-sm text-muted">
+                    Our team will contact you to complete payment.
+                  </p>
+                )}
                 <Button
                   variant="outline"
                   disabled={busy}

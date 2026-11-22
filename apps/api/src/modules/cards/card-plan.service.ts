@@ -34,9 +34,14 @@ export class CardPlanService {
     return (await this.entitlements()?.has(userId, CARDS_PRO_FEATURE)) ?? false;
   }
 
+  /** Saved themes come from the member's plan when plans exist, otherwise from Pro or free. */
   async planFor(userId: string): Promise<CardPlanView> {
     const pro = await this.isPro(userId);
-    return { pro, maxMyThemes: pro ? PRO_MY_THEMES : FREE_MY_THEMES };
+    const limits = await this.entitlements()?.limitsOf(userId);
+    const fallback = pro ? PRO_MY_THEMES : FREE_MY_THEMES;
+    // Pro from a role or the "for everyone" setting is never held back by the free plan.
+    const fromPlan = limits?.myThemes ?? fallback;
+    return { pro, maxMyThemes: pro ? Math.max(fromPlan, PRO_MY_THEMES) : fromPlan };
   }
 
   /** Throws 403 PLAN_REQUIRED with the features that need Pro. */

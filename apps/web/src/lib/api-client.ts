@@ -167,6 +167,32 @@ export class ApiClient {
     return this.request<T>('DELETE', path);
   }
 
+  /**
+   * Downloads a file from an authenticated endpoint (CSV, PDF) and saves it in the browser.
+   * A plain link cannot be used: the access token is only in memory.
+   */
+  async download(path: string, query?: Query, fallbackName = 'download'): Promise<void> {
+    if (!this.accessToken) await this.refresh();
+    const send = () =>
+      this.fetchImpl(buildUrl(this.baseUrl, path, query), {
+        credentials: 'include',
+        headers: this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {},
+      });
+    let response = await send();
+    if (response.status === 401 && (await this.refresh())) response = await send();
+    if (!response.ok) throw await parseError(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? fallbackName;
+    const url = URL.createObjectURL(await response.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   /** Sends one file as multipart/form-data in the field "file" (PUT, authenticated). */
   upload<T>(path: string, file: Blob, filename = 'upload') {
     const form = new FormData();

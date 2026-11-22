@@ -2,6 +2,7 @@
 
 import type { AskDetail, MemberCard } from '@rnp/shared';
 import Link from 'next/link';
+import { Rocket } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { AskStatusBadge, PersonLine } from '@/components/network-bits';
@@ -11,7 +12,7 @@ import { ErrorState, LoadingList, Panel } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api-client';
+import { ApiRequestError, api } from '@/lib/api-client';
 import { daysFromNow, describeTarget, formatDate } from '@/lib/network';
 import { errorMessage, useApi } from '@/lib/use-api';
 
@@ -57,6 +58,20 @@ export default function AskDetailPage() {
   const { data, error, reload } = useApi(() => api.get<AskDetail>(`/v1/asks/${id}`), [id]);
   const [closeError, setCloseError] = useState<string | null>(null);
 
+  async function boost() {
+    setCloseError(null);
+    try {
+      await api.post(`/v1/asks/${id}/boost`);
+      await reload();
+    } catch (err) {
+      setCloseError(
+        err instanceof ApiRequestError && err.code === 'NO_CREDITS'
+          ? 'You have no boost credits. Buy some in Plan and billing, or upgrade to Pro.'
+          : errorMessage(err),
+      );
+    }
+  }
+
   async function close() {
     if (!window.confirm('Close this ask? Members who have not answered will not be asked again.')) {
       return;
@@ -78,18 +93,37 @@ export default function AskDetailPage() {
     <>
       <PageHeader
         title={describeTarget(data)}
-        description={<AskStatusBadge status={data.status} />}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <AskStatusBadge status={data.status} />
+            {data.boostedUntil ? (
+              <Badge tone="brand">
+                Boosted until {new Date(data.boostedUntil).toLocaleDateString('en-IN')}
+              </Badge>
+            ) : null}
+          </span>
+        }
         actions={
           live ? (
-            <Button variant="outline" onClick={() => void close()}>
-              Close ask
-            </Button>
+            <>
+              <Button onClick={() => void boost()} title="Uses one boost credit">
+                <Rocket aria-hidden="true" /> {data.boostedUntil ? 'Extend boost' : 'Boost'}
+              </Button>
+              <Button variant="outline" onClick={() => void close()}>
+                Close ask
+              </Button>
+            </>
           ) : null
         }
       />
       {closeError ? (
         <Alert tone="danger" className="mb-4">
-          {closeError}
+          {closeError}{' '}
+          {closeError.startsWith('You have no boost credits') ? (
+            <Link className="underline" href="/billing">
+              Plan and billing
+            </Link>
+          ) : null}
         </Alert>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">

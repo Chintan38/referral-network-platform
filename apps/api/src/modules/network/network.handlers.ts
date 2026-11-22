@@ -127,6 +127,10 @@ export class NetworkHandlers {
       },
       data: { status: 'EXPIRED', respondedAt: now },
     });
+    await this.db.ask.updateMany({
+      where: { boostedUntil: { lte: now } },
+      data: { boostedUntil: null },
+    });
     const guestQueries = await this.db.guestQuery.deleteMany({
       where: {
         expiresAt: { lt: new Date(now.getTime() - GUEST_QUERY_RETENTION_DAYS * 86_400_000) },

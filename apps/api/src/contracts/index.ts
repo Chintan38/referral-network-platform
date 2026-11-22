@@ -17,9 +17,17 @@ import type {
   Outcome,
   PersonCompany,
   PersonSummary,
+  PlanLimits,
   PointsSummary,
   RatingSummary,
 } from '@rnp/shared';
+/**
+ * The Prisma transaction client of the caller (core DbOrTx). Opaque here because contracts may
+ * not import core code; implementations cast it back.
+ */
+export type TxHandle = unknown;
+
+export type CreditKind = 'BOOST';
 
 export const MASTER_DATA = Symbol.for('rnp.contracts.MasterDataReader');
 
@@ -174,4 +182,56 @@ export const PLAN_ENTITLEMENTS = Symbol.for('rnp.contracts.PlanEntitlements');
  */
 export interface PlanEntitlements {
   has(userId: string, feature: string): Promise<boolean>;
+  /** Limits of the member's current plan (free plan when none); null without plans. */
+  limitsOf(userId: string): Promise<PlanLimits | null>;
+}
+
+export const CREDITS = Symbol.for('rnp.contracts.Credits');
+
+/**
+ * Credits such as boost credits. Implemented by the payments module; optional, so callers
+ * treat a missing implementation as "no credits".
+ */
+export interface Credits {
+  balance(userId: string, kind: CreditKind): Promise<number>;
+  /**
+   * Spends credits once per idempotency key; false when the balance is too low. Pass the
+   * transaction of the change the credit pays for, so both commit or neither does.
+   */
+  spend(
+    userId: string,
+    kind: CreditKind,
+    input: { amount?: number; reason: string; refType: string; refId: string; key: string },
+    tx?: TxHandle,
+  ): Promise<boolean>;
+}
+
+export const PAYABLE_ITEMS = Symbol.for('rnp.contracts.PayableItems');
+
+/** Something another module sells through checkout (for example a physical card order). */
+export interface PayableItem {
+  /** Order item type, for example "CARD_ORDER". */
+  type: string;
+  /**
+   * What the member would buy, or null when it cannot be paid (not theirs, already paid).
+   * The amount is in paise and excludes GST.
+   */
+  describe(
+    userId: string,
+    key: string,
+  ): Promise<{ name: string; description: string; amountPaise: number } | null>;
+  /** Called inside the payment transaction once the order is paid. */
+  onPaid(
+    tx: TxHandle,
+    userId: string,
+    key: string,
+    order: { id: string; number: string },
+  ): Promise<void>;
+  /** Called inside the refund transaction. */
+  onRefunded?(tx: TxHandle, userId: string, key: string): Promise<void>;
+}
+
+/** Where modules register what they sell. Implemented by the payments module. */
+export interface PayableItems {
+  register(item: PayableItem): void;
 }

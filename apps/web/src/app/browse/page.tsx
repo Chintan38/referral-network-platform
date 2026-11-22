@@ -5,6 +5,7 @@ import { Building2, Handshake, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { CategorySelect } from '@/components/network-bits';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { Pagination } from '@/components/pagination';
 import { PublicShell } from '@/components/public-shell';
 import { EmptyState, ErrorState, LoadingList } from '@/components/states';
@@ -170,6 +171,7 @@ export default function BrowsePage() {
               ))}
             </ul>
           )}
+          <AdSlot placement="browse" className="my-6" />
           {data ? (
             <Pagination
               page={data.page}

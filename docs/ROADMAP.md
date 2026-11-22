@@ -67,8 +67,34 @@ queues, theme usage, card and NFC orders by status, city and group leaderboards,
 city and chapter reports for verified members. Super Admins (analytics.export) download the
 platform and group reports as CSV. D: card owners can switch visit counting off or let visitors
 choose "Do not count my visits"; tests cover event tracking, rollup accuracy, permissions and
-speed (dashboards from rollups under 500 ms, cached ones under 100 ms). Super Admin revenue, subscriptions, churn and ads panels
-come with payments and ads in Phase 8.
+speed (dashboards from rollups under 500 ms, cached ones under 100 ms).
+
+Phase 8 is built in three parts. Part 1 is done: a `payments` module with plans (Free, Pro
+monthly ₹499, Pro yearly ₹4,999; prices exclude GST), subscriptions (purchase, one free trial per
+plan tier, plans given by Super Admins, stop at period end, expiry), coupons (percent or flat,
+expiry, total and per-member limits, plans, minimum amount, usage report; 100% coupons make the
+order free), checkout with pluggable payment providers (free, manual bank transfer, UPI, cash or
+cheque with an admin approval queue, and Razorpay shown only when switched on and set up, with
+signature-checked checkout and webhook), refunds, GST tax invoices as PDF (CGST and SGST in the
+seller's state, IGST otherwise; gapless numbers per financial year) and emails at every step.
+Pages: /pricing, /billing, /checkout, /billing/orders/[id], /admin/payments,
+/superadmin/plans, /superadmin/coupons and /superadmin/payment-methods. Pro card features now
+come from the plan. Part 2 is done too: boost credits (a ledger; plans grant
+them each period and on trials, members buy packs, refunds take unspent ones back), boosted Asks
+(one credit: for a week the ask reaches more members and is listed first in the public search
+and in holders' requests), plan limits (Asks a month, saved card themes), renewal reminders
+(before a paid plan or a trial ends; nothing renews automatically), NFC, metal and embossed card
+orders paid through checkout with GST (the cards module registers them as a payable item), and
+/superadmin/revenue (revenue by item and payment method, GST, refunds, monthly chart, active
+paid plans, MRR, new and churned plans, CSV export). Part 3 is done: an `ads` module, off until a
+Super Admin enables it, with advertisers, placements (dashboard, public Ask search, Browse), ads
+targeted by audience, city, business category and group, schedules, weights, a daily per-viewer
+cap, flat, CPM or CPC pricing, signed click links with bot and repeat-click filtering, counts
+buffered in Redis and written every minute, /admin/ads (ads, advertisers, placements,
+performance with daily chart and revenue) and an Ads section on /superadmin/revenue. Plugins can
+now add payment providers (`paymentProviders` in the plugin SDK): they are offered at checkout
+only while the plugin is on, can send the buyer to their own payment page, and receive signed
+notifications at /v1/public/payments/providers/:key/callback.
 
 | Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

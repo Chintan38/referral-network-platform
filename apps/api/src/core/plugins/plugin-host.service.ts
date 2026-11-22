@@ -7,6 +7,7 @@ import {
   type NotificationChannel,
   type PluginContext,
   type PluginDefinition,
+  type PluginPaymentProvider,
   type SettingValue,
 } from '@rnp/plugin-sdk';
 import { EventBus } from '../events/event-bus.service.js';
@@ -27,6 +28,7 @@ import { SettingsService } from '../settings/settings.service.js';
 export class PluginHost implements OnModuleInit {
   private readonly logger = new Logger(PluginHost.name);
   private readonly plugins: PluginDefinition[] = [];
+  private readonly payment: Array<{ pluginKey: string; provider: PluginPaymentProvider }> = [];
 
   constructor(
     private readonly registry: ModuleRegistry,
@@ -50,6 +52,16 @@ export class PluginHost implements OnModuleInit {
     return this.plugins;
   }
 
+  /** Payment providers returned by plugins, for the payments module to offer at checkout. */
+  paymentProviders(): ReadonlyArray<{ pluginKey: string; provider: PluginPaymentProvider }> {
+    return this.payment;
+  }
+
+  /** Whether a plugin is switched on (its providers are offered only then). */
+  isEnabled(pluginKey: string): Promise<boolean> {
+    return this.registry.isEnabled(pluginKey);
+  }
+
   async onModuleInit(): Promise<void> {
     for (const plugin of this.plugins) {
       const key = plugin.manifest.key;
@@ -64,6 +76,18 @@ export class PluginHost implements OnModuleInit {
           event as EventName,
           handler as Parameters<EventHandlerRegistry['register']>[2],
         );
+      }
+      for (const provider of registration.paymentProviders ?? []) {
+        if (
+          provider.key !== key &&
+          !provider.key.startsWith(`${key}.`) &&
+          !provider.key.startsWith(`${key}-`)
+        ) {
+          throw new Error(
+            `Payment provider "${provider.key}" of plugin "${key}" must start with the plugin key`,
+          );
+        }
+        this.payment.push({ pluginKey: key, provider });
       }
       this.logger.log(`Plugin ${key}@${plugin.manifest.version} loaded`);
     }

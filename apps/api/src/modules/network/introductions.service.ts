@@ -159,10 +159,12 @@ export class IntroductionsService {
             urgency: true,
             expiresAt: true,
             status: true,
+            boostedUntil: true,
           },
         },
       },
     });
+    const now = new Date();
     const ctx = await this.views.context(
       rows.flatMap((row) => [row.ask.companyId, row.connection.companyId]),
       rows.map((row) => row.ask.askerId),
@@ -194,11 +196,15 @@ export class IntroductionsService {
           urgency: row.ask.urgency as Urgency,
           expiresAt: row.ask.expiresAt.toISOString(),
           status: row.ask.status,
+          boosted: Boolean(row.ask.boostedUntil && row.ask.boostedUntil > now),
         },
         asker: this.views.person(ctx, row.ask.askerId),
         connection: this.connectionTarget(ctx, row.connection),
       }))
-      .sort((a, b) => order[a.status] - order[b.status]);
+      .sort(
+        (a, b) =>
+          order[a.status] - order[b.status] || Number(b.ask.boosted) - Number(a.ask.boosted),
+      );
   }
 
   private connectionTarget(

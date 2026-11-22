@@ -8,6 +8,8 @@ export const networkSettings = {
   maxAskExpiryDays: 'network.max_ask_expiry_days',
   maxOpenAsks: 'network.max_open_asks',
   maxHoldersPerAsk: 'network.max_holders_per_ask',
+  boostDays: 'network.boost_days',
+  boostReach: 'network.boost_reach_multiplier',
   matchResponseDays: 'network.match_response_days',
   guestQueryTtlDays: 'network.guest_query_ttl_days',
   magicAskPerHour: 'network.magic_ask_requests_per_ip_per_hour',
@@ -61,6 +63,11 @@ export const networkManifest = defineModule({
     },
     { method: 'GET', path: '/asks/:id', description: 'My ask with match counts and introductions' },
     { method: 'POST', path: '/asks/:id/close', description: 'Close my ask' },
+    {
+      method: 'POST',
+      path: '/asks/:id/boost',
+      description: 'Boost my ask with one credit: more members, listed first',
+    },
     {
       method: 'GET',
       path: '/matches/incoming',
@@ -209,6 +216,28 @@ export const networkManifest = defineModule({
       order: 10,
     },
     {
+      key: S.boostDays,
+      label: 'Days a boost lasts',
+      description:
+        'A boosted ask reaches more members and is listed first. Each boost uses one credit.',
+      type: 'integer',
+      default: 7,
+      min: 1,
+      max: 60,
+      group: 'Matching',
+      order: 11,
+    },
+    {
+      key: S.boostReach,
+      label: 'Boosted asks reach this many times more members',
+      type: 'integer',
+      default: 2,
+      min: 1,
+      max: 5,
+      group: 'Matching',
+      order: 12,
+    },
+    {
       key: S.matchResponseDays,
       label: 'Days a holder has to answer a request',
       description: 'Unanswered requests expire and lower the holder response rate.',
@@ -254,6 +283,7 @@ export const networkManifest = defineModule({
     '20261101000300_network',
     '20261104000400_network_details',
     '20261107000100_browse_listing',
+    '20261122000100_ask_boost',
   ],
   tables: ['connections', 'asks', 'ask_matches', 'introductions', 'messages', 'guest_queries'],
   events: {

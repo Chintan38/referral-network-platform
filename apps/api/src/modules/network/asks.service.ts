@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import {
   DEFAULT_URGENCY,
   type AskDetail,
@@ -10,7 +11,14 @@ import {
   type PublicAskView,
   type Urgency,
 } from '@rnp/shared';
-import { MASTER_DATA, type MasterDataReader } from '../../contracts/index.js';
+import {
+  CREDITS,
+  MASTER_DATA,
+  PLAN_ENTITLEMENTS,
+  type Credits,
+  type MasterDataReader,
+  type PlanEntitlements,
+} from '../../contracts/index.js';
 import {
   ApiError,
   EventBus,
@@ -62,6 +70,7 @@ const askSelect = {
   expiresAt: true,
   closedAt: true,
   createdAt: true,
+  boostedUntil: true,
 } as const;
 
 type AskRow = {
@@ -80,6 +89,7 @@ type AskRow = {
   expiresAt: Date;
   closedAt: Date | null;
   createdAt: Date;
+  boostedUntil: Date | null;
 };
 
 const LIVE_STATUSES: AskStatus[] = ['OPEN', 'MATCHED'];
@@ -95,7 +105,91 @@ export class AsksService {
     private readonly matching: MatchingService,
     private readonly introductions: IntroductionsService,
     private readonly views: NetworkViews,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  /** Plans and credits come from the optional payments module. */
+  private optional<T>(token: symbol): T | null {
+    try {
+      return this.moduleRef.get<T>(token, { strict: false });
+    } catch {
+      return null;
+    }
+  }
+
+  /** The plan's Asks per calendar month (India time); no limit without plans. */
+  private async checkMonthlyLimit(askerId: string): Promise<void> {
+    const limits = await this.optional<PlanEntitlements>(PLAN_ENTITLEMENTS)?.limitsOf(askerId);
+    if (!limits || limits.asksPerMonth === null) return;
+    const ist = new Date(Date.now() + 330 * 60_000);
+    const monthStart = new Date(
+      Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1) - 330 * 60_000,
+    );
+    const used = await this.db.ask.count({
+      where: { askerId, createdAt: { gte: monthStart }, deletedAt: undefined },
+    });
+    if (used >= limits.asksPerMonth) {
+      throw new ApiError(
+        HttpStatus.FORBIDDEN,
+        'PLAN_LIMIT',
+        `Your plan allows ${limits.asksPerMonth} asks a month. Upgrade for more.`,
+        { limit: limits.asksPerMonth, used, feature: 'asksPerMonth' },
+      );
+    }
+  }
+
+  /**
+   * Boosts a live ask with one credit: for some days it reaches more members and is listed
+   * first. Boosting again extends it. A repeated request with the same state spends once.
+   */
+  async boost(askerId: string, askId: string): Promise<AskView> {
+    const ask = await this.db.ask.findFirst({
+      where: { id: askId, askerId },
+      select: { id: true, status: true, boostedUntil: true, expiresAt: true, updatedAt: true },
+    });
+    if (!ask) throw new ApiError(HttpStatus.NOT_FOUND, 'ASK_NOT_FOUND', 'Ask not found');
+    if (!LIVE_STATUSES.includes(ask.status)) {
+      throw new ApiError(HttpStatus.CONFLICT, 'ASK_NOT_LIVE', 'Only an open ask can be boosted');
+    }
+    const credits = this.optional<Credits>(CREDITS);
+    if (!credits) {
+      throw new ApiError(HttpStatus.CONFLICT, 'BOOST_UNAVAILABLE', 'Boosting is not available');
+    }
+    const days = await this.settings.getNumber(networkSettings.boostDays);
+    const now = new Date();
+    const from = ask.boostedUntil && ask.boostedUntil > now ? ask.boostedUntil : now;
+    const until = new Date(Math.min(from.getTime() + days * 86_400_000, ask.expiresAt.getTime()));
+    const spent = await this.db.$transaction(async (tx) => {
+      const ok = await credits.spend(
+        askerId,
+        'BOOST',
+        {
+          reason: 'BOOST_ASK',
+          refType: 'ask',
+          refId: askId,
+          // Same ask state (a double click) spends once; every boost or expiry changes it.
+          key: `boost:${askId}:${ask.updatedAt.toISOString()}`,
+        },
+        tx,
+      );
+      if (!ok) return false;
+      await tx.ask.update({ where: { id: askId }, data: { boostedUntil: until } });
+      return true;
+    });
+    if (!spent) {
+      throw new ApiError(
+        HttpStatus.PAYMENT_REQUIRED,
+        'NO_CREDITS',
+        'You have no boost credits. Buy a pack or upgrade your plan.',
+        {
+          feature: 'credits',
+        },
+      );
+    }
+    // Reach more members now.
+    await this.matching.runForAsk(askId);
+    return this.view(askerId, askId);
+  }
 
   /** Give-to-get: a member must add enough connections before asking. */
   async giveToGet(userId: string): Promise<GiveToGet> {
@@ -126,6 +220,7 @@ export class AsksService {
         { required: rule.required, current: rule.current },
       );
     }
+    await this.checkMonthlyLimit(askerId);
     const [maxOpen, open] = await Promise.all([
       this.settings.getNumber(networkSettings.maxOpenAsks),
       this.db.ask.count({ where: { askerId, status: { in: LIVE_STATUSES } } }),
@@ -268,7 +363,7 @@ export class AsksService {
     const [rows, total] = await Promise.all([
       this.db.ask.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ boostedUntil: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
         ...pageArgs(query),
         select: askSelect,
       }),
@@ -287,6 +382,7 @@ export class AsksService {
         createdAt: row.createdAt.toISOString(),
         expiresAt: row.expiresAt.toISOString(),
         asker: viewerId ? this.views.person(ctx, row.askerId) : null,
+        boosted: Boolean(row.boostedUntil && row.boostedUntil > new Date()),
       })),
       page: query.page,
       pageSize: query.pageSize,
@@ -417,6 +513,8 @@ export class AsksService {
       closedAt: row.closedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       matches: counts ?? { pending: 0, accepted: 0, declined: 0, expired: 0, total: 0 },
+      boostedUntil:
+        row.boostedUntil && row.boostedUntil > new Date() ? row.boostedUntil.toISOString() : null,
     };
   }
 }

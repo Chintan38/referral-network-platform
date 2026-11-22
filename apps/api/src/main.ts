@@ -12,7 +12,7 @@ const env = parseEnv();
 
 const app = await NestFactory.create<NestExpressApplication>(
   AppModule.forRoot({ http: true, workers: env.API_RUN_WORKERS }),
-  { logger: logLevels(env.LOG_LEVEL) },
+  { logger: logLevels(env.LOG_LEVEL), rawBody: true },
 );
 configureApp(app, env);
 app.enableShutdownHooks();

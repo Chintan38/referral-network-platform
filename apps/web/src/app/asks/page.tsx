@@ -4,6 +4,7 @@ import type { PublicAskView } from '@rnp/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { PersonLine } from '@/components/network-bits';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { Pagination } from '@/components/pagination';
 import { PublicShell } from '@/components/public-shell';
 import { EmptyState, ErrorState, LoadingList } from '@/components/states';
@@ -13,6 +14,7 @@ import { api } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { CategorySelect } from '@/components/network-bits';
 import { UrgencyBadge } from '@/components/people-bits';
+import { Badge } from '@/components/ui/badge';
 import { ReportButton } from '@/components/report-button';
 import { useLookups } from '@/lib/lookups';
 import { daysFromNow, describeTarget } from '@/lib/network';
@@ -109,6 +111,7 @@ export default function AskSearchPage() {
                     <h2 className="font-semibold">{describeTarget(ask)}</h2>
                     <span className="flex items-center gap-1">
                       <UrgencyBadge urgency={ask.urgency} />
+                      {ask.boosted ? <Badge tone="brand">Boosted</Badge> : null}
                       {status === 'authenticated' ? (
                         <ReportButton targetType="ASK" targetId={ask.id} what="this ask" />
                       ) : null}
@@ -127,6 +130,7 @@ export default function AskSearchPage() {
               ))}
             </ul>
           )}
+          <AdSlot placement="asks-search" className="my-6" />
           {data ? (
             <Pagination
               page={data.page}

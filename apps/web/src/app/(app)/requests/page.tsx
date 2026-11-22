@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api-client';
 import { UrgencyBadge } from '@/components/people-bits';
+import { Badge } from '@/components/ui/badge';
 import { ReportButton } from '@/components/report-button';
 import { daysFromNow, describeTarget } from '@/lib/network';
 import { errorMessage, useApi } from '@/lib/use-api';
@@ -75,6 +76,7 @@ function RequestCard({
       <p className="mt-3 whitespace-pre-line text-[15px]">{request.ask.purpose}</p>
       <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
         <UrgencyBadge urgency={request.ask.urgency} />
+        {request.ask.boosted ? <Badge tone="brand">Boosted</Badge> : null}
         {pending ? <span>Ask expires {daysFromNow(request.ask.expiresAt)}</span> : null}
       </p>
       <p className="mt-2 rounded-[var(--radius-control)] bg-accent px-3 py-2 text-sm">

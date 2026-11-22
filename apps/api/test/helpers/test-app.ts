@@ -160,7 +160,10 @@ export async function createTestApp(
     .overrideProvider(FileStorage)
     .useValue(files)
     .compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+    rawBody: true,
+  });
   configureApp(app, parseEnv());
   app.enableShutdownHooks();
   await app.init();

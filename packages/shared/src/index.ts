@@ -8,3 +8,5 @@ export * from './card-theme.js';
 export * from './cards.js';
 export * from './card-design.js';
 export * from './analytics.js';
+export * from './payments.js';
+export * from './ads.js';

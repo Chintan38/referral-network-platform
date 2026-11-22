@@ -1,6 +1,13 @@
 import './cards.events.js';
-import { Module } from '@nestjs/common';
-import { ModerationRegistry, ModuleRegistry, PersonalDataRegistry } from '../../core/index.js';
+import { Module, type OnApplicationBootstrap } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { PAYABLE_ITEMS, type PayableItems } from '../../contracts/index.js';
+import {
+  ModerationRegistry,
+  ModuleRegistry,
+  PersonalDataRegistry,
+  type DbOrTx,
+} from '../../core/index.js';
 import { AdminThemesService } from './admin-themes.service.js';
 import {
   AdminCardOrdersController,
@@ -46,13 +53,33 @@ import { ThemesService } from './themes.service.js';
   ],
   exports: [ThemesService],
 })
-export class CardsModule {
+export class CardsModule implements OnApplicationBootstrap {
+  /** Card orders are paid through checkout when the payments module is present. */
+  onApplicationBootstrap(): void {
+    let payables: PayableItems;
+    try {
+      payables = this.moduleRef.get<PayableItems>(PAYABLE_ITEMS, { strict: false });
+    } catch {
+      return;
+    }
+    payables.register({
+      type: 'CARD_ORDER',
+      describe: (userId, key) => this.orders.payable(userId, key),
+      onPaid: (tx, userId, key, order) =>
+        this.orders.paidThroughCheckout(tx as DbOrTx, userId, key, order),
+      onRefunded: (tx, userId, key) =>
+        this.orders.refundedThroughCheckout(tx as DbOrTx, userId, key),
+    });
+  }
+
   constructor(
     registry: ModuleRegistry,
     personalData: PersonalDataRegistry,
     moderation: ModerationRegistry,
     cards: CardsService,
     interactions: CardInteractionsService,
+    private readonly orders: CardOrdersService,
+    private readonly moduleRef: ModuleRef,
   ) {
     registry.register(cardsManifest);
     personalData.register({

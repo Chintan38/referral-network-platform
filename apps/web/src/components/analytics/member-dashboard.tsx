@@ -35,6 +35,7 @@ import {
   percent,
   shortDate,
 } from './charts';
+import { DownloadButton } from '@/components/download-button';
 import { ErrorState } from '@/components/states';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -257,11 +258,12 @@ function Controls({
         <Button size="sm" variant="ghost" onClick={onRefresh} aria-label="Refresh now">
           <RefreshCw aria-hidden="true" />
         </Button>
-        <Button asChild size="sm" variant="outline">
-          <a href={`/v1/analytics/me/export?from=${range.from}&to=${range.to}`} download>
-            <Download aria-hidden="true" /> CSV
-          </a>
-        </Button>
+        <DownloadButton
+          path="/v1/analytics/me/export"
+          query={{ from: range.from, to: range.to }}
+          label="CSV"
+          filename="dashboard.csv"
+        />
         <Button size="sm" variant="outline" onClick={() => window.print()}>
           <Printer aria-hidden="true" /> PDF
         </Button>

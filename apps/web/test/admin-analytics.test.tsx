@@ -21,9 +21,13 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 const get = vi.fn();
+const download = vi.fn();
 vi.mock('@/lib/api-client', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/api-client')>();
-  return { ...original, api: { get: (...a: unknown[]) => get(...a) } };
+  return {
+    ...original,
+    api: { get: (...a: unknown[]) => get(...a), download: (...a: unknown[]) => download(...a) },
+  };
 });
 vi.mock('@/lib/lookups', () => ({ useLookups: () => ({ lookups: { cities: [] } }) }));
 
@@ -111,6 +115,8 @@ beforeAll(() => {
 beforeEach(() => {
   permissions.clear();
   get.mockReset();
+  download.mockReset();
+  download.mockResolvedValue(undefined);
   get.mockImplementation(async (p: string) => {
     if (p === '/v1/admin/analytics/overview') return overview;
     if (p === '/v1/admin/analytics/groups') return group;
@@ -157,7 +163,7 @@ describe('admin analytics page', () => {
     expect(await screen.findByText('75%')).toBeInTheDocument();
     expect(screen.getByText('Stickiness').parentElement).toHaveTextContent('30%');
     expect(screen.getByText('Open reports').parentElement).toHaveTextContent('3');
-    expect(screen.queryByRole('link', { name: /Export CSV/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Export CSV/ })).toBeNull();
   });
 
   it('reports a chosen group per chapter, with exports for super admins', async () => {
@@ -168,11 +174,11 @@ describe('admin analytics page', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Group' }), 'g1');
     const table = await screen.findByRole('table', { name: 'Figures per chapter' });
     expect(within(table).getByText('Titans')).toBeInTheDocument();
-    const exports = screen.getAllByRole('link', { name: /Export CSV/ });
-    expect(exports.map((a) => a.getAttribute('href'))).toEqual([
-      expect.stringContaining('report=overview'),
-      expect.stringMatching(/report=groups&groupId=g1/),
-    ]);
+    const exports = screen.getAllByRole('button', { name: /Export CSV/ });
+    expect(exports).toHaveLength(2);
+    for (const button of exports) await userEvent.click(button);
+    expect(download.mock.calls.map((c) => c[1].report)).toEqual(['overview', 'groups']);
+    expect(download.mock.calls[1]![1]).toMatchObject({ groupId: 'g1' });
   });
 });
 

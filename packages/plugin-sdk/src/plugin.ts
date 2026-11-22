@@ -9,6 +9,7 @@
 import type { EventHandlerFn, EventName, EventPayload, PublishOptions } from './events.js';
 import type { ModuleManifest, SettingValue } from './manifest.js';
 import type { NotificationChannel } from './notifications.js';
+import type { PluginPaymentProvider } from './payments.js';
 
 export interface PluginLogger {
   info(message: string, meta?: Record<string, unknown>): void;
@@ -41,6 +42,8 @@ export type PluginEventHandlers = { [N in EventName]?: EventHandlerFn<N> };
 export interface PluginRegistration {
   notificationChannels?: NotificationChannel[];
   eventHandlers?: PluginEventHandlers;
+  /** Ways to pay at checkout (payment-provider plugins). */
+  paymentProviders?: PluginPaymentProvider[];
 }
 
 export interface PluginDefinition {

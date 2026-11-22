@@ -124,6 +124,8 @@ model Ask {
   expiresAt           DateTime      @map("expires_at") @db.Timestamptz(3)
   closedAt            DateTime?     @map("closed_at") @db.Timestamptz(3)
   lastMatchedAt       DateTime?     @map("last_matched_at") @db.Timestamptz(3)
+  /// A boosted ask reaches more members and is listed first until this time.
+  boostedUntil        DateTime?     @map("boosted_until") @db.Timestamptz(3)
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz(3)
